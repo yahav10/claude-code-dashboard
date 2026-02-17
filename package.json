@@ -1,0 +1,24 @@
+{
+  "name": "claude-session-intelligence",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local-first analytics dashboard for Claude Code usage",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @csi/server dev",
+    "build": "pnpm -r build",
+    "test": "vitest",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^25.2.3",
+    "eslint": "^10.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  }
+}
