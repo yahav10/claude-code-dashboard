@@ -153,6 +153,28 @@ importers:
         specifier: ^3.24.0
         version: 3.25.76
 
+  tests:
+    dependencies:
+      '@csi/cost-engine':
+        specifier: workspace:*
+        version: link:../packages/cost-engine
+      '@csi/server':
+        specifier: workspace:*
+        version: link:../apps/server
+      '@csi/session-parser':
+        specifier: workspace:*
+        version: link:../packages/session-parser
+    devDependencies:
+      '@types/better-sqlite3':
+        specifier: ^7.6.12
+        version: 7.6.13
+      better-sqlite3:
+        specifier: ^11.8.0
+        version: 11.10.0
+      fastify:
+        specifier: ^5.2.0
+        version: 5.7.4
+
 packages:
 
   '@babel/helper-string-parser@7.27.1':

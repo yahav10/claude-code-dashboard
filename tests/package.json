@@ -1,0 +1,16 @@
+{
+  "name": "@csi/tests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@csi/server": "workspace:*",
+    "@csi/session-parser": "workspace:*",
+    "@csi/cost-engine": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "better-sqlite3": "^11.8.0",
+    "fastify": "^5.2.0"
+  }
+}

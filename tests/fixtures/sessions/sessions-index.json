@@ -1,0 +1,10 @@
+[
+  {
+    "id": "simple-session-001",
+    "path": "simple-session.jsonl"
+  },
+  {
+    "id": "multi-tool-session-001",
+    "path": "multi-tool-session.jsonl"
+  }
+]
