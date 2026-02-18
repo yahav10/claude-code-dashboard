@@ -28,10 +28,10 @@
       <div class="session-detail__content">
         <MessageList v-if="activeTab === 'messages'" :messages="detailStore.messages" />
 
-        <div v-else-if="activeTab === 'timeline'" class="session-detail__placeholder">
-          <p>Timeline view available at full page</p>
+        <div v-else-if="activeTab === 'timeline'">
+          <SessionTimeline :events="detailStore.timeline" />
           <router-link :to="`/sessions/${id}/timeline`" class="session-detail__link">
-            Open Full Timeline &rarr;
+            Open Full-Screen Timeline &rarr;
           </router-link>
         </div>
 
@@ -50,6 +50,7 @@ import SessionHeader from '../components/detail/SessionHeader.vue';
 import MessageList from '../components/detail/MessageList.vue';
 import SessionToolBreakdown from '../components/detail/SessionToolBreakdown.vue';
 import SessionCostWaterfall from '../components/detail/SessionCostWaterfall.vue';
+import SessionTimeline from '../components/timeline/SessionTimeline.vue';
 
 const props = defineProps<{ id: string }>();
 const detailStore = useDetailStore();
