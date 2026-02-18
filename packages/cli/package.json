@@ -1,0 +1,22 @@
+{
+  "name": "claude-session-intelligence",
+  "version": "0.1.0",
+  "description": "Local-first analytics dashboard for Claude Code usage",
+  "type": "module",
+  "bin": {
+    "claude-session-intelligence": "./dist/index.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "commander": "^14.0.0",
+    "open": "^10.0.0",
+    "@csi/server": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0"
+  }
+}
