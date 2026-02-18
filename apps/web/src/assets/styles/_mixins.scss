@@ -1,3 +1,5 @@
+@use 'variables' as *;
+
 // Responsive breakpoints
 @mixin mobile {
   @media (max-width: #{$breakpoint-sm - 1}) { @content; }
