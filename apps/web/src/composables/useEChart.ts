@@ -26,7 +26,7 @@ echarts.use([
   VisualMapComponent,
 ]);
 
-export function useEChart(containerRef: Ref<HTMLElement | null>, options: Ref<echarts.EChartsOption>) {
+export function useEChart(containerRef: Ref<HTMLElement | null>, options: Ref<echarts.EChartsCoreOption>) {
   let chart: echarts.ECharts | null = null;
   let resizeObserver: ResizeObserver | null = null;
 
