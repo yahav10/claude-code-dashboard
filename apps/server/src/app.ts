@@ -1,4 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import fastifyStatic from '@fastify/static';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import type Database from 'better-sqlite3';
 import { createQueries } from './db/queries.js';
 import { registerHealthRoutes } from './routes/health.js';
@@ -38,6 +41,25 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   }
 
   registerLiveRoutes(app);
+
+  // Serve static files and SPA fallback in production
+  if (options.staticDir) {
+    app.register(fastifyStatic, {
+      root: options.staticDir,
+      prefix: '/',
+      decorateReply: false,
+    });
+
+    // SPA fallback: serve index.html for non-API GET requests
+    app.setNotFoundHandler((request, reply) => {
+      if (request.method === 'GET' && !request.url.startsWith('/api')) {
+        const indexHtml = readFileSync(join(options.staticDir!, 'index.html'), 'utf-8');
+        reply.type('text/html').send(indexHtml);
+      } else {
+        reply.code(404).send({ error: 'Not Found' });
+      }
+    });
+  }
 
   return app;
 }

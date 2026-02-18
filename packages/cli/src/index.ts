@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
-import { resolve } from 'path';
+import { resolve, dirname } from 'path';
 import { homedir } from 'os';
 import { existsSync } from 'fs';
+import { fileURLToPath } from 'url';
 
 const program = new Command()
   .name('claude-session-intelligence')
@@ -48,8 +49,17 @@ const program = new Command()
       });
       console.log(''); // newline after progress
 
-      // 5. Start server
-      const app = buildApp({ db, logger: false });
+      // 5. Resolve web dist directory for static serving
+      const __filename = fileURLToPath(import.meta.url);
+      const __dirname = dirname(__filename);
+      // In workspace: packages/cli/dist/index.js → ../../apps/web/dist
+      // When published: the web dist is bundled at ../web-dist
+      const webDistDev = resolve(__dirname, '../../apps/web/dist');
+      const webDistProd = resolve(__dirname, '../web-dist');
+      const staticDir = existsSync(webDistDev) ? webDistDev : existsSync(webDistProd) ? webDistProd : undefined;
+
+      // 6. Start server
+      const app = buildApp({ db, logger: false, staticDir });
 
       // Graceful shutdown
       const shutdown = async () => {
@@ -63,7 +73,7 @@ const program = new Command()
 
       await app.listen({ port, host: '127.0.0.1' });
 
-      // 6. Print banner
+      // 7. Print banner
       printBanner({
         port,
         privacyMode: options.privacyMode !== false,
@@ -71,7 +81,7 @@ const program = new Command()
         sessionsIndexed: progress.processed - progress.skipped,
       });
 
-      // 7. Open browser
+      // 8. Open browser
       if (options.open !== false) {
         const openModule = await import('open');
         await openModule.default(`http://localhost:${port}`);
