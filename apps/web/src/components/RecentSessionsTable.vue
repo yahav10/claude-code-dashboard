@@ -1,6 +1,9 @@
 <template>
   <div class="recent-sessions">
-    <h3 class="recent-sessions__title">Recent Sessions</h3>
+    <div class="recent-sessions__header">
+      <h3 class="recent-sessions__title">Recent Sessions</h3>
+      <router-link to="/sessions" class="recent-sessions__view-all">View All</router-link>
+    </div>
     <table class="recent-sessions__table">
       <thead>
         <tr>
@@ -77,11 +80,28 @@ function formatDuration(ms: number) {
   @include card;
   padding: $space-4;
 
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: $space-3;
+  }
+
   &__title {
     font-size: $font-sm;
     font-weight: $font-weight-semibold;
     color: var(--color-text-primary);
-    margin-bottom: $space-3;
+  }
+
+  &__view-all {
+    font-size: $font-sm;
+    color: var(--color-accent-blue);
+    text-decoration: none;
+    font-weight: $font-weight-medium;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   &__table {

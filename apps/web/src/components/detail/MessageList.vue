@@ -2,12 +2,12 @@
   <div class="message-list" ref="containerRef">
     <div
       v-for="(msg, idx) in messages"
-      :key="msg.id || idx"
+      :key="(msg.id as string) ?? idx"
       class="message-list__item"
       :class="[`message-list__item--${msg.type}`]"
     >
       <div class="message-list__icon">
-        <span v-if="msg.type === 'human'">&#x1F464;</span>
+        <span v-if="msg.type === 'user' || msg.type === 'human'">&#x1F464;</span>
         <span v-else-if="msg.type === 'assistant'">&#x1F916;</span>
         <span v-else-if="msg.type === 'tool_use'">&#x1F527;</span>
         <span v-else-if="msg.type === 'tool_result'">&#x1F4CB;</span>
@@ -59,7 +59,7 @@ function toggleExpand(idx: number) {
 }
 
 function getPreview(msg: Record<string, unknown>, idx: number) {
-  const content = (msg.content as string) || (msg.text as string) || '';
+  const content = (msg.contentPreview as string) || (msg.content as string) || (msg.text as string) || '';
   if (expanded.value.has(idx)) return content;
   return content.length > 200 ? content.slice(0, 200) + '\u2026' : content;
 }
@@ -94,7 +94,7 @@ function formatTokens(n: number): string {
     border-radius: $radius-md;
     @include transition(background);
 
-    &--human {
+    &--human, &--user {
       background: rgba(96, 165, 250, 0.05);
     }
 

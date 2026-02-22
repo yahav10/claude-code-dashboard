@@ -10,6 +10,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'sessions/:id', name: 'session-detail', component: () => import('../pages/SessionDetailPage.vue'), props: true },
       { path: 'sessions/:id/timeline', name: 'timeline', component: () => import('../pages/TimelineFullPage.vue'), props: true },
       { path: 'live', name: 'live', component: () => import('../pages/LiveMonitorPage.vue') },
+      { path: 'agent', name: 'agent', component: () => import('../pages/AgentPage.vue') },
       { path: 'costs', name: 'costs', component: () => import('../pages/CostsPage.vue') },
       { path: 'tools', name: 'tools', component: () => import('../pages/ToolsPage.vue') },
       { path: 'insights', name: 'insights', component: () => import('../pages/InsightsPage.vue') },

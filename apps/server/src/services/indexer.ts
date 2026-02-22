@@ -2,6 +2,7 @@ import type Database from 'better-sqlite3';
 import { scanClaudeSessions, type ScannedFile } from './scanner.js';
 import { createQueries, type Queries } from '../db/queries.js';
 import type { WorkerOutput, ParsedMessage } from '../workers/parse-worker.js';
+import { redactPII } from '../middleware/pii-detector.js';
 
 const MAX_CONCURRENT_WORKERS = 4;
 
@@ -30,6 +31,9 @@ function upsertSessionData(
     duration_ms: summary.durationMs,
     file_path: file.path,
     file_mtime: file.mtime,
+    cli_version: summary.cliVersion ?? null,
+    permission_mode: summary.permissionMode ?? null,
+    slug: summary.slug ?? null,
   });
 
   // Delete old messages and re-insert
@@ -50,7 +54,7 @@ function upsertSessionData(
       cache_creation_tokens: msg.cacheCreationTokens,
       cost_usd: msg.costUsd,
       is_error: msg.isError ? 1 : 0,
-      content_preview: msg.contentPreview,
+      content_preview: msg.contentPreview ? redactPII(msg.contentPreview) : null,
     });
   }
 
@@ -59,11 +63,18 @@ function upsertSessionData(
     total_input_tokens: summary.totalInputTokens,
     total_output_tokens: summary.totalOutputTokens,
     total_cache_read_tokens: summary.totalCacheReadTokens,
+    total_cache_creation_tokens: summary.totalCacheCreationTokens,
+    cache_hit_rate: summary.cacheHitRate,
     total_cost_usd: summary.totalCostUsd,
     tool_call_count: summary.toolCallCount,
     error_count: summary.errorCount,
     models_used: JSON.stringify(summary.modelsUsed),
     unique_tools: JSON.stringify(summary.uniqueTools),
+    compaction_count: summary.compactionCount,
+    files_modified_count: summary.filesModifiedCount,
+    skills_used: JSON.stringify(summary.skillsUsed),
+    thinking_block_count: summary.thinkingBlockCount,
+    image_count: summary.imageCount,
   });
 }
 
@@ -154,7 +165,12 @@ async function parseWorkerDirect(file: ScannedFile): Promise<WorkerOutput> {
     const { records } = await parseSessionFile(file.path);
     const summary = buildSessionSummary(file.sessionId, records);
 
-    const messages: ParsedMessage[] = records.map((record, index) => {
+    // Skip record types that don't map to message rows
+    const messageRecords = records.filter((r) =>
+      r.type === 'user' || r.type === 'assistant' || r.type === 'tool_use' || r.type === 'tool_result' || r.type === 'queue-operation',
+    );
+
+    const messages: ParsedMessage[] = messageRecords.flatMap((record, index) => {
       const base: ParsedMessage = {
         id: `${file.sessionId}-${index}`,
         sessionId: file.sessionId,
@@ -176,8 +192,12 @@ async function parseWorkerDirect(file: ScannedFile): Promise<WorkerOutput> {
         case 'user': {
           if ('uuid' in record) base.id = record.uuid;
           const content = record.message.content;
-          if (typeof content === 'string') base.contentPreview = content.slice(0, 500);
-          else if (Array.isArray(content) && content.length > 0) base.contentPreview = content[0].text.slice(0, 500);
+          if (typeof content === 'string') {
+            base.contentPreview = content.slice(0, 500);
+          } else if (Array.isArray(content)) {
+            const textBlock = content.find((b: Record<string, unknown>) => b.type === 'text') as { text?: string } | undefined;
+            if (textBlock?.text) base.contentPreview = textBlock.text.slice(0, 500);
+          }
           break;
         }
         case 'assistant': {
@@ -194,8 +214,47 @@ async function parseWorkerDirect(file: ScannedFile): Promise<WorkerOutput> {
           }
           const msgContent = record.message.content;
           if (Array.isArray(msgContent)) {
+            const toolUseRows: ParsedMessage[] = [];
             for (const block of msgContent) {
-              if (block.type === 'text') { base.contentPreview = block.text.slice(0, 500); break; }
+              if (block.type === 'text' && !base.contentPreview) {
+                base.contentPreview = block.text.slice(0, 500);
+              } else if (block.type === 'tool_use') {
+                let toolName = block.name;
+                // Enrich Skill tool with skill name
+                if (block.name === 'Skill') {
+                  const inp = block.input as Record<string, unknown> | undefined;
+                  if (inp && typeof inp.skill === 'string') {
+                    const parts = inp.skill.split(':');
+                    toolName = `Skill(${parts[parts.length - 1]})`;
+                  }
+                }
+                // Enrich Task tool with subagent type
+                if (block.name === 'Task') {
+                  const inp = block.input as Record<string, unknown> | undefined;
+                  if (inp && typeof inp.subagent_type === 'string') {
+                    toolName = `Task(${inp.subagent_type})`;
+                  }
+                }
+                toolUseRows.push({
+                  id: block.id,
+                  sessionId: file.sessionId,
+                  type: 'tool_use',
+                  timestamp: base.timestamp,
+                  parentUuid: base.id,
+                  model: base.model,
+                  toolName,
+                  inputTokens: 0,
+                  outputTokens: 0,
+                  cacheReadTokens: 0,
+                  cacheCreationTokens: 0,
+                  costUsd: 0,
+                  isError: false,
+                  contentPreview: null,
+                });
+              }
+            }
+            if (toolUseRows.length > 0) {
+              return [base, ...toolUseRows];
             }
           }
           break;
@@ -215,7 +274,7 @@ async function parseWorkerDirect(file: ScannedFile): Promise<WorkerOutput> {
         }
       }
 
-      return base;
+      return [base];
     });
 
     return { sessionId: file.sessionId, filePath: file.path, summary, messages };

@@ -10,21 +10,23 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
-    "vue": "^3.5.0",
-    "vue-router": "^4.5.0",
-    "pinia": "^3.0.0",
+    "@csi/shared-types": "workspace:*",
+    "@floating-ui/vue": "^1.1.0",
     "@tanstack/vue-table": "^8.21.0",
     "@tanstack/vue-virtual": "^3.12.0",
-    "vue-echarts": "^7.0.0",
+    "@vueuse/core": "^12.0.0",
     "echarts": "^5.6.0",
-    "@floating-ui/vue": "^1.1.0",
-    "@vueuse/core": "^12.0.0"
+    "marked": "^17.0.3",
+    "pinia": "^3.0.0",
+    "vue": "^3.5.0",
+    "vue-echarts": "^7.0.0",
+    "vue-router": "^4.5.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.0",
-    "vite": "^6.1.0",
-    "vue-tsc": "^2.2.0",
     "sass-embedded": "^1.85.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^6.1.0",
+    "vue-tsc": "^2.2.0"
   }
 }

@@ -17,6 +17,8 @@
         <ActivityHeatmap :data="dailyActivity" />
       </div>
 
+      <ModelUsageOverTime v-if="modelByDay.length > 0" :data="modelByDay" />
+
       <RecentSessionsTable :sessions="recentSessions" />
     </template>
 
@@ -38,6 +40,7 @@ import CostTrendChart from '../components/charts/CostTrendChart.vue';
 import ModelDistributionChart from '../components/charts/ModelDistributionChart.vue';
 import ActivityHeatmap from '../components/charts/ActivityHeatmap.vue';
 import RecentSessionsTable from '../components/RecentSessionsTable.vue';
+import ModelUsageOverTime from '../components/dashboard/ModelUsageOverTime.vue';
 import { apiGet } from '../composables/useApi';
 
 interface ModelStat {
@@ -47,11 +50,19 @@ interface ModelStat {
   totalCostUsd: number;
 }
 
+interface ModelDayEntry {
+  date: string;
+  model: string;
+  messageCount: number;
+  costUsd: number;
+}
+
 const overviewStore = useOverviewStore();
 const sessionsStore = useSessionsStore();
 const { stats, loading, error } = storeToRefs(overviewStore);
 
 const modelStatsData = ref<ModelStat[]>([]);
+const modelByDay = ref<ModelDayEntry[]>([]);
 
 const dailyActivity = computed(() =>
   (stats.value?.dailyActivity ?? []).slice().reverse(),
@@ -79,8 +90,9 @@ onMounted(async () => {
   sessionsStore.fetch({ limit: 10, sort: 'modifiedAt', order: 'desc' });
 
   try {
-    const res = await apiGet<{ models: ModelStat[] }>('/api/stats/models');
+    const res = await apiGet<{ models: ModelStat[]; byDay: ModelDayEntry[] }>('/api/stats/models');
     modelStatsData.value = res.models;
+    modelByDay.value = res.byDay ?? [];
   } catch { /* ignore */ }
 });
 </script>

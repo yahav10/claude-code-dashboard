@@ -7,12 +7,12 @@
         <span class="cost-waterfall__value">{{ formatCost(totalCost) }}</span>
       </div>
       <div class="cost-waterfall__stat">
-        <span class="cost-waterfall__label">Input</span>
-        <span class="cost-waterfall__value">{{ formatCost(inputCost) }}</span>
+        <span class="cost-waterfall__label">Input Tokens</span>
+        <span class="cost-waterfall__value">{{ formatTokens(totalInputTokens) }}</span>
       </div>
       <div class="cost-waterfall__stat">
-        <span class="cost-waterfall__label">Output</span>
-        <span class="cost-waterfall__value">{{ formatCost(outputCost) }}</span>
+        <span class="cost-waterfall__label">Output Tokens</span>
+        <span class="cost-waterfall__value">{{ formatTokens(totalOutputTokens) }}</span>
       </div>
     </div>
     <div ref="chartRef" class="cost-waterfall__chart"></div>
@@ -37,12 +37,12 @@ const totalCost = computed(() =>
   assistantMessages.value.reduce((s, m) => s + ((m.costUsd as number) || 0), 0),
 );
 
-const inputCost = computed(() =>
-  assistantMessages.value.reduce((s, m) => s + ((m.inputCost as number) || 0), 0),
+const totalInputTokens = computed(() =>
+  assistantMessages.value.reduce((s, m) => s + ((m.inputTokens as number) || 0) + ((m.cacheReadTokens as number) || 0) + ((m.cacheCreationTokens as number) || 0), 0),
 );
 
-const outputCost = computed(() =>
-  assistantMessages.value.reduce((s, m) => s + ((m.outputCost as number) || 0), 0),
+const totalOutputTokens = computed(() =>
+  assistantMessages.value.reduce((s, m) => s + ((m.outputTokens as number) || 0), 0),
 );
 
 const MODEL_COLORS: Record<string, string> = {
@@ -99,6 +99,13 @@ useEChart(chartRef, chartOptions);
 
 function formatCost(usd: number) {
   return usd < 1 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(2)}`;
+}
+
+function formatTokens(n: number): string {
+  if (!n) return '0';
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
 }
 </script>
 

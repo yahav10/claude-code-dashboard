@@ -6,8 +6,8 @@ describe('getEffectivePricing', () => {
   it('returns pricing for claude-opus-4-6', () => {
     const pricing = getEffectivePricing('claude-opus-4-6');
     expect(pricing).toBeDefined();
-    expect(pricing.inputPerMTok).toBe(15);
-    expect(pricing.outputPerMTok).toBe(75);
+    expect(pricing.inputPerMTok).toBe(5);
+    expect(pricing.outputPerMTok).toBe(25);
   });
 
   it('returns pricing for claude-sonnet-4-5 variants', () => {
@@ -19,7 +19,7 @@ describe('getEffectivePricing', () => {
   it('returns pricing for claude-haiku-4-5 variants', () => {
     const pricing = getEffectivePricing('claude-haiku-4-5-20251001');
     expect(pricing).toBeDefined();
-    expect(pricing.inputPerMTok).toBe(0.80);
+    expect(pricing.inputPerMTok).toBe(1);
   });
 
   it('returns fallback pricing for unknown models', () => {

@@ -23,10 +23,17 @@
     />
 
     <div class="live-monitor__panels">
-      <TaskProgress :tasks="tasks" />
+      <div class="live-monitor__left">
+        <TaskProgress :tasks="tasks" />
+      </div>
+      <div class="live-monitor__right">
+        <TerminalPanel
+          :title="terminalTitle"
+          :entries="terminalEntries"
+          :metadata="latencyText"
+        />
+      </div>
     </div>
-
-    <LiveMessageFeed :messages="feedMessages" />
 
     <div v-if="sse.state.value === 'disconnected'" class="live-monitor__offline">
       <p>Connection lost. Reconnecting...</p>
@@ -35,41 +42,93 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import { useSSE } from '../composables/useSSE';
 import { useLiveStore } from '../stores/live';
 import SessionPicker from '../components/live/SessionPicker.vue';
 import LiveKpiBar from '../components/live/LiveKpiBar.vue';
 import TaskProgress from '../components/live/TaskProgress.vue';
-import LiveMessageFeed from '../components/live/LiveMessageFeed.vue';
+import TerminalPanel from '../components/TerminalPanel.vue';
+import type { TerminalEntry } from '../components/TerminalPanel.vue';
 
 const liveStore = useLiveStore();
 const sse = useSSE('/api/live');
 
 const selectedSession = ref<string | null>(null);
 
-const kpi = reactive({
-  messageCount: 0,
-  tokensIn: 0,
-  tokensOut: 0,
-  costUsd: 0,
-  toolCalls: 0,
+// --- Per-session KPIs ---
+interface SessionKpi {
+  messageCount: number;
+  tokensIn: number;
+  tokensOut: number;
+  costUsd: number;
+  toolCalls: number;
+}
+
+const sessionKpis = reactive(new Map<string, SessionKpi>());
+
+function getSessionKpi(sessionId: string): SessionKpi {
+  let entry = sessionKpis.get(sessionId);
+  if (!entry) {
+    entry = { messageCount: 0, tokensIn: 0, tokensOut: 0, costUsd: 0, toolCalls: 0 };
+    sessionKpis.set(sessionId, entry);
+  }
+  return entry;
+}
+
+const kpi = computed(() => {
+  const sid = selectedSession.value;
+  if (sid) {
+    const s = sessionKpis.get(sid);
+    if (s) return s;
+  }
+  return { messageCount: 0, tokensIn: 0, tokensOut: 0, costUsd: 0, toolCalls: 0 };
 });
 
+// --- Per-session tasks ---
 interface Task {
   content: string;
   status: 'pending' | 'in_progress' | 'completed';
 }
 
-const tasks = ref<Task[]>([]);
+const sessionTasks = reactive(new Map<string, Task[]>());
 
+const tasks = computed(() => {
+  const sid = selectedSession.value;
+  if (sid) return sessionTasks.get(sid) ?? [];
+  return [];
+});
+
+// --- Per-session feed messages ---
 interface FeedMessage {
+  sessionId: string;
   time: string;
   type: string;
   preview: string;
 }
 
 const feedMessages = ref<FeedMessage[]>([]);
+
+const terminalTitle = computed(() => {
+  const session = selectedSession.value || 'SESSION';
+  return `${session.slice(0, 12)}_TERMINAL.log`;
+});
+
+const latencyText = computed(() => '');
+
+const terminalEntries = computed((): TerminalEntry[] => {
+  const sid = selectedSession.value;
+  return feedMessages.value
+    .filter(msg => !sid || msg.sessionId === sid)
+    .map(msg => ({
+      time: msg.time,
+      badge: msg.type === 'human' ? 'user' as const
+        : msg.type === 'assistant' ? 'assistant' as const
+        : msg.type === 'tool_use' || msg.type === 'tool_result' ? 'tool' as const
+        : 'system' as const,
+      text: msg.preview,
+    }));
+});
 
 function formatTime() {
   return new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -99,36 +158,48 @@ onMounted(() => {
   });
 
   sse.on('message:new', (data: unknown) => {
-    const d = data as { type: string; content?: string; model?: string; inputTokens?: number; outputTokens?: number; costUsd?: number };
-    kpi.messageCount++;
-    kpi.tokensIn += d.inputTokens || 0;
-    kpi.tokensOut += d.outputTokens || 0;
-    kpi.costUsd += d.costUsd || 0;
-    if (d.type === 'tool_use' || d.type === 'tool_result') kpi.toolCalls++;
+    const d = data as { sessionId?: string; type: string; content?: string; model?: string; inputTokens?: number; outputTokens?: number; costUsd?: number };
+    const sid = d.sessionId ?? 'unknown';
+    const sk = getSessionKpi(sid);
+    sk.messageCount++;
+    sk.tokensIn += d.inputTokens || 0;
+    sk.tokensOut += d.outputTokens || 0;
+    sk.costUsd += d.costUsd || 0;
+    if (d.type === 'tool_use' || d.type === 'tool_result') sk.toolCalls++;
 
     feedMessages.value.push({
+      sessionId: sid,
       time: formatTime(),
       type: d.type,
       preview: d.content?.slice(0, 120) || `[${d.type}]`,
     });
 
-    // Keep last 200 messages
-    if (feedMessages.value.length > 200) {
-      feedMessages.value = feedMessages.value.slice(-200);
+    // Keep last 500 messages (across all sessions)
+    if (feedMessages.value.length > 500) {
+      feedMessages.value = feedMessages.value.slice(-500);
     }
   });
 
   sse.on('todos:updated', (data: unknown) => {
-    tasks.value = data as Task[];
+    const d = data as { sessionId?: string; todos?: Task[] } | Task[];
+    if (Array.isArray(d)) {
+      // Legacy format (no sessionId) — assign to selected session
+      if (selectedSession.value) sessionTasks.set(selectedSession.value, d);
+    } else if (d.sessionId && d.todos) {
+      sessionTasks.set(d.sessionId, d.todos);
+    }
   });
 
   sse.on('stats:tick', (data: unknown) => {
-    const d = data as { messageCount?: number; tokensIn?: number; tokensOut?: number; costUsd?: number; toolCalls?: number };
-    if (d.messageCount !== undefined) kpi.messageCount = d.messageCount;
-    if (d.tokensIn !== undefined) kpi.tokensIn = d.tokensIn;
-    if (d.tokensOut !== undefined) kpi.tokensOut = d.tokensOut;
-    if (d.costUsd !== undefined) kpi.costUsd = d.costUsd;
-    if (d.toolCalls !== undefined) kpi.toolCalls = d.toolCalls;
+    const d = data as { sessionId?: string; messageCount?: number; tokensIn?: number; tokensOut?: number; costUsd?: number; toolCalls?: number };
+    const sid = d.sessionId;
+    if (!sid) return;
+    const sk = getSessionKpi(sid);
+    if (d.messageCount !== undefined) sk.messageCount = d.messageCount;
+    if (d.tokensIn !== undefined) sk.tokensIn = d.tokensIn;
+    if (d.tokensOut !== undefined) sk.tokensOut = d.tokensOut;
+    if (d.costUsd !== undefined) sk.costUsd = d.costUsd;
+    if (d.toolCalls !== undefined) sk.toolCalls = d.toolCalls;
   });
 });
 
@@ -194,12 +265,27 @@ onUnmounted(() => {
 
   &__panels {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: 320px 1fr;
     gap: $space-4;
+    flex: 1;
+    min-height: 0;
 
-    @include tablet {
-      grid-template-columns: 1fr 1fr;
+    @include mobile {
+      grid-template-columns: 1fr;
     }
+  }
+
+  &__left {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    min-height: 0;
+  }
+
+  &__right {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   &__offline {

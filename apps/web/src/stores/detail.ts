@@ -22,6 +22,18 @@ interface TimelineEvent {
   toolName: string | null;
 }
 
+function snakeToCamel(str: string): string {
+  return str.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+}
+
+function transformKeys(obj: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    result[snakeToCamel(key)] = value;
+  }
+  return result;
+}
+
 export const useDetailStore = defineStore('detail', () => {
   const session = ref<Record<string, unknown> | null>(null);
   const messages = ref<Array<Record<string, unknown>>>([]);
@@ -34,8 +46,8 @@ export const useDetailStore = defineStore('detail', () => {
     error.value = null;
     try {
       const res = await apiGet<SessionDetail>(`/api/sessions/${id}`);
-      session.value = res.session;
-      messages.value = res.messages;
+      session.value = transformKeys(res.session);
+      messages.value = res.messages.map(transformKeys);
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);
     } finally {

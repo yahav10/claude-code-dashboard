@@ -3,16 +3,23 @@ import type { SessionRecord, TimelineEvent } from '@csi/shared-types';
 export function buildTimeline(records: SessionRecord[]): TimelineEvent[] {
   if (records.length === 0) return [];
 
+  // Filter to only message-type records (skip system, progress, file-history-snapshot)
+  const messageRecords = records.filter(
+    (r): r is SessionRecord & { timestamp: string } =>
+      (r.type === 'user' || r.type === 'assistant' || r.type === 'tool_use' || r.type === 'tool_result' || r.type === 'queue-operation') &&
+      'timestamp' in r && typeof r.timestamp === 'string',
+  );
+
   const events: TimelineEvent[] = [];
   const toolUseStarts = new Map<string, { timestamp: string; toolName: string; uuid: string }>();
 
-  for (let i = 0; i < records.length; i++) {
-    const record = records[i];
+  for (let i = 0; i < messageRecords.length; i++) {
+    const record = messageRecords[i];
 
     switch (record.type) {
       case 'user': {
-        const nextRecord = records[i + 1];
-        const endTime = nextRecord && 'timestamp' in nextRecord ? nextRecord.timestamp : record.timestamp;
+        const nextRecord = messageRecords[i + 1];
+        const endTime = nextRecord ? nextRecord.timestamp : record.timestamp;
         const durationMs = new Date(endTime).getTime() - new Date(record.timestamp).getTime();
         events.push({
           id: record.uuid,
@@ -31,8 +38,8 @@ export function buildTimeline(records: SessionRecord[]): TimelineEvent[] {
         break;
       }
       case 'assistant': {
-        const nextRecord = records[i + 1];
-        const endTime = nextRecord && 'timestamp' in nextRecord ? nextRecord.timestamp : record.timestamp;
+        const nextRecord = messageRecords[i + 1];
+        const endTime = nextRecord ? nextRecord.timestamp : record.timestamp;
         const durationMs = new Date(endTime).getTime() - new Date(record.timestamp).getTime();
         const usage = record.message.usage;
         const totalTokens = usage
@@ -95,7 +102,8 @@ function getMessagePreview(record: SessionRecord & { type: 'user' }): string {
   const content = record.message.content;
   if (typeof content === 'string') return truncate(content, 80);
   if (Array.isArray(content) && content.length > 0) {
-    return truncate(content[0].text, 80);
+    const textBlock = content.find((b: Record<string, unknown>) => b.type === 'text') as { text?: string } | undefined;
+    if (textBlock?.text) return truncate(textBlock.text, 80);
   }
   return 'User message';
 }

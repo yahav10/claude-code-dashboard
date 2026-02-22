@@ -20,6 +20,16 @@ function makeSession(overrides: Partial<SessionSummary> = {}): SessionSummary {
     errorCount: 0,
     modelsUsed: ['claude-sonnet-4-5-20250929'],
     uniqueTools: ['Read', 'Edit'],
+    cliVersion: null,
+    permissionMode: null,
+    slug: null,
+    totalCacheCreationTokens: 0,
+    cacheHitRate: 0,
+    compactionCount: 0,
+    filesModifiedCount: 0,
+    skillsUsed: [],
+    thinkingBlockCount: 0,
+    imageCount: 0,
     ...overrides,
   };
 }

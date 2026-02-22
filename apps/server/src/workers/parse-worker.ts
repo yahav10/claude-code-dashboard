@@ -39,7 +39,10 @@ function extractContentPreview(record: SessionRecord): string | null {
     case 'user': {
       const content = record.message.content;
       if (typeof content === 'string') return content.slice(0, 500);
-      if (Array.isArray(content) && content.length > 0) return content[0].text.slice(0, 500);
+      if (Array.isArray(content) && content.length > 0) {
+        const textBlock = content.find((b: Record<string, unknown>) => b.type === 'text') as { text?: string } | undefined;
+        if (textBlock?.text) return textBlock.text.slice(0, 500);
+      }
       return null;
     }
     case 'assistant': {
@@ -122,7 +125,10 @@ async function run() {
   try {
     const { records } = await parseSessionFile(input.filePath);
     const summary = buildSessionSummary(input.sessionId, records);
-    const messages = records.map((r, i) => recordToMessage(r, input.sessionId, i));
+    const messageRecords = records.filter((r) =>
+      r.type === 'user' || r.type === 'assistant' || r.type === 'tool_use' || r.type === 'tool_result' || r.type === 'queue-operation',
+    );
+    const messages = messageRecords.map((r, i) => recordToMessage(r, input.sessionId, i));
 
     const output: WorkerOutput = {
       sessionId: input.sessionId,

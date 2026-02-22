@@ -8,8 +8,8 @@
 
 **Tech Stack:** Vue 3, TypeScript, SCSS (custom design system), Apache ECharts, TanStack Table/Virtual, Pinia
 
-**Project root:** `/Users/tomyahav/claude-session-intelligence`
-**Web app root:** `/Users/tomyahav/claude-session-intelligence/apps/web`
+**Project root:** `<project-root>`
+**Web app root:** `<project-root>/apps/web`
 
 ---
 
@@ -2424,7 +2424,7 @@ git commit -m "feat: redesign Insights page with KPIs, filter pills, export butt
 
 **Step 1: Full build check**
 
-Run: `cd /Users/tomyahav/claude-session-intelligence/apps/web && pnpm run build`
+Run: `cd <project-root>/apps/web && pnpm run build`
 Expected: SUCCESS with zero errors
 
 **Step 2: Visual verification**

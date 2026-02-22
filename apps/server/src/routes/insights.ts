@@ -16,14 +16,24 @@ export function registerInsightsRoutes(app: FastifyInstance, db: Database.Databa
         s.created_at as createdAt,
         s.modified_at as modifiedAt,
         s.duration_ms as durationMs,
+        s.cli_version as cliVersion,
+        s.permission_mode as permissionMode,
+        s.slug as slug,
         COALESCE(st.total_input_tokens, 0) as totalInputTokens,
         COALESCE(st.total_output_tokens, 0) as totalOutputTokens,
         COALESCE(st.total_cache_read_tokens, 0) as totalCacheReadTokens,
+        COALESCE(st.total_cache_creation_tokens, 0) as totalCacheCreationTokens,
+        COALESCE(st.cache_hit_rate, 0) as cacheHitRate,
         COALESCE(st.total_cost_usd, 0) as totalCostUsd,
         COALESCE(st.tool_call_count, 0) as toolCallCount,
         COALESCE(st.error_count, 0) as errorCount,
         COALESCE(st.models_used, '[]') as modelsUsed,
-        COALESCE(st.unique_tools, '[]') as uniqueTools
+        COALESCE(st.unique_tools, '[]') as uniqueTools,
+        COALESCE(st.compaction_count, 0) as compactionCount,
+        COALESCE(st.files_modified_count, 0) as filesModifiedCount,
+        COALESCE(st.skills_used, '[]') as skillsUsed,
+        COALESCE(st.thinking_block_count, 0) as thinkingBlockCount,
+        COALESCE(st.image_count, 0) as imageCount
       FROM sessions s
       LEFT JOIN session_stats st ON s.id = st.session_id
     `).all() as Array<Record<string, unknown>>;
@@ -40,11 +50,21 @@ export function registerInsightsRoutes(app: FastifyInstance, db: Database.Databa
       totalInputTokens: row.totalInputTokens as number,
       totalOutputTokens: row.totalOutputTokens as number,
       totalCacheReadTokens: row.totalCacheReadTokens as number,
+      totalCacheCreationTokens: row.totalCacheCreationTokens as number,
+      cacheHitRate: row.cacheHitRate as number,
       totalCostUsd: row.totalCostUsd as number,
       toolCallCount: row.toolCallCount as number,
       errorCount: row.errorCount as number,
       modelsUsed: JSON.parse(row.modelsUsed as string),
       uniqueTools: JSON.parse(row.uniqueTools as string),
+      cliVersion: (row.cliVersion as string) ?? null,
+      permissionMode: (row.permissionMode as string) ?? null,
+      slug: (row.slug as string) ?? null,
+      compactionCount: row.compactionCount as number,
+      filesModifiedCount: row.filesModifiedCount as number,
+      skillsUsed: JSON.parse(row.skillsUsed as string),
+      thinkingBlockCount: row.thinkingBlockCount as number,
+      imageCount: row.imageCount as number,
     }));
 
     const insights = runInsights(sessions);

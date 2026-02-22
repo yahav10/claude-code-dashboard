@@ -46,16 +46,19 @@
       </table>
     </div>
 
-    <div v-if="totalPages > 1" class="session-table__pagination">
-      <button :disabled="page <= 1" @click="$emit('page', page - 1)">&larr; Prev</button>
-      <span class="session-table__page-info">Page {{ page }} of {{ totalPages }}</span>
-      <button :disabled="page >= totalPages" @click="$emit('page', page + 1)">Next &rarr;</button>
-    </div>
+    <TablePagination
+      v-if="totalPages > 1"
+      :total="totalItems"
+      :page="page"
+      :page-size="pageSize"
+      @update:page="$emit('page', $event)"
+      @update:page-size="$emit('page-size', $event)"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, h } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   useVueTable,
@@ -66,6 +69,7 @@ import {
   type SortingState,
 } from '@tanstack/vue-table';
 import { useVirtualizer } from '@tanstack/vue-virtual';
+import TablePagination from '../TablePagination.vue';
 
 interface SessionRow {
   id: string;
@@ -93,12 +97,18 @@ const props = defineProps<{
   data: SessionRow[];
   page: number;
   totalPages: number;
+  totalItems?: number;
+  pageSize?: number;
   columnVisibility: ColumnDef[];
 }>();
 
 defineEmits<{
   page: [page: number];
+  'page-size': [size: number];
 }>();
+
+const totalItems = computed(() => props.totalItems ?? props.data.length * props.totalPages);
+const pageSize = computed(() => props.pageSize ?? 50);
 
 const router = useRouter();
 
@@ -118,7 +128,12 @@ const allColumns = [
     size: 150,
     cell: (info) => {
       const d = new Date(info.getValue());
-      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const relative = formatRelativeTime(d);
+      const absolute = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      return h('div', { class: 'session-table__date-cell' }, [
+        h('span', { class: 'session-table__date-relative' }, relative),
+        h('span', { class: 'session-table__date-absolute' }, absolute),
+      ]);
     },
   }),
   columnHelper.accessor('projectPath', {
@@ -127,7 +142,17 @@ const allColumns = [
     size: 160,
     cell: (info) => {
       const p = info.getValue();
-      return p ? p.split('/').pop() || p : '-';
+      const name = p ? p.split('/').pop() || p : '-';
+      if (name === '-') return '-';
+      const abbr = name.slice(0, 2).toUpperCase();
+      const color = projectColor(name);
+      return h('div', { class: 'session-table__project-cell' }, [
+        h('span', {
+          class: 'session-table__project-badge',
+          style: { background: `${color}22`, color },
+        }, abbr),
+        h('span', { class: 'session-table__project-name' }, name),
+      ]);
     },
   }),
   columnHelper.accessor('gitBranch', {
@@ -242,6 +267,32 @@ const rowVirtualizer = useVirtualizer({
 
 const virtualRows = computed(() => rowVirtualizer.value.getVirtualItems());
 
+function formatRelativeTime(date: Date): string {
+  const now = Date.now();
+  const diffMs = now - date.getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+  if (diffMin < 1) return 'just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 30) return `${diffDay}d ago`;
+  return `${Math.floor(diffDay / 30)}mo ago`;
+}
+
+const PROJECT_COLORS = [
+  '#a78bfa', '#60a5fa', '#34d399', '#fbbf24', '#f87171',
+  '#fb923c', '#e879f9', '#2dd4bf', '#818cf8', '#f472b6',
+];
+
+function projectColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return PROJECT_COLORS[Math.abs(hash) % PROJECT_COLORS.length];
+}
+
 function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
@@ -324,39 +375,49 @@ function formatTokens(n: number): string {
     padding: $space-8;
     color: var(--color-text-tertiary);
   }
+}
 
-  &__pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: $space-3;
-    padding: $space-3;
-    border-top: 1px solid var(--color-border-primary);
+// ── Cell-level styles (not scoped to .session-table because render functions) ──
+.session-table__date-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.3;
+}
 
-    button {
-      padding: $space-1 $space-3;
-      background: transparent;
-      border: 1px solid var(--color-border-primary);
-      border-radius: $radius-md;
-      color: var(--color-text-secondary);
-      font-size: $font-sm;
-      cursor: pointer;
-      @include transition(background);
+.session-table__date-relative {
+  color: var(--color-text-primary);
+  font-weight: $font-weight-medium;
+  font-size: $font-sm;
+}
 
-      &:hover:not(:disabled) {
-        background: var(--color-bg-hover);
-      }
+.session-table__date-absolute {
+  color: var(--color-text-tertiary);
+  font-size: $font-xs;
+}
 
-      &:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-      }
-    }
-  }
+.session-table__project-cell {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
 
-  &__page-info {
-    font-size: $font-sm;
-    color: var(--color-text-tertiary);
-  }
+.session-table__project-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: $radius-sm;
+  font-size: 10px;
+  font-weight: $font-weight-bold;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.session-table__project-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

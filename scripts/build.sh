@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-echo "Building claude-session-intelligence..."
+echo "Building claude-code-dashboard..."
 
 # Build packages in dependency order
 echo "  → shared-types"
@@ -23,7 +23,7 @@ echo "  → web (Vite production build)"
 pnpm --filter @csi/web build
 
 echo "  → cli"
-pnpm --filter claude-session-intelligence build
+pnpm --filter claude-code-dashboard build
 
 echo ""
 echo "Build complete!"

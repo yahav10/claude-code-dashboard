@@ -1,15 +1,24 @@
 <template>
   <div class="cost-overview">
     <div class="cost-overview__kpi">
-      <div class="cost-overview__label">Total Cost</div>
+      <div class="cost-overview__label">
+        Total Cost
+        <InfoTooltip text="Total API cost for all Claude sessions in the selected time period. Includes both input tokens (what you send) and output tokens (Claude's responses)." />
+      </div>
       <div class="cost-overview__value">{{ formatCurrency(totalCost) }}</div>
     </div>
     <div class="cost-overview__kpi">
-      <div class="cost-overview__label">Avg Cost / Session</div>
+      <div class="cost-overview__label">
+        Avg Cost / Session
+        <InfoTooltip text="Average cost per active day. Calculated by dividing total cost by number of days with activity. Lower is better — shorter prompts and prompt caching help reduce this." />
+      </div>
       <div class="cost-overview__value">{{ formatCurrency(avgCostPerSession) }}</div>
     </div>
     <div class="cost-overview__kpi">
-      <div class="cost-overview__label">7-Day Trend</div>
+      <div class="cost-overview__label">
+        7-Day Trend
+        <InfoTooltip text="Compares your last 7 days of spending to the previous 7 days. Green (down) means spending decreased. Red (up) means costs are rising." />
+      </div>
       <div class="cost-overview__value cost-overview__value--trend" :class="trendClass">
         <span class="cost-overview__arrow">{{ trendArrow }}</span>
         {{ trendLabel }}
@@ -20,6 +29,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import InfoTooltip from '../InfoTooltip.vue';
 
 const props = defineProps<{
   totalCost: number;
@@ -85,6 +95,8 @@ const trendClass = computed(() => {
   }
 
   &__label {
+    display: flex;
+    align-items: center;
     font-size: $font-xs;
     color: var(--color-text-tertiary);
     text-transform: uppercase;

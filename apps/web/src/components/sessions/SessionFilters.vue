@@ -12,12 +12,7 @@
         />
       </div>
       <div class="session-filters__field">
-        <label class="session-filters__label">From</label>
-        <input v-model="dateFrom" type="date" class="session-filters__input" @change="emitFilters" />
-      </div>
-      <div class="session-filters__field">
-        <label class="session-filters__label">To</label>
-        <input v-model="dateTo" type="date" class="session-filters__input" @change="emitFilters" />
+        <DateRangePicker @change="onDateRangeChange" />
       </div>
       <div class="session-filters__field">
         <label class="session-filters__label">Model</label>
@@ -42,6 +37,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import DateRangePicker from '../DateRangePicker.vue';
 
 const emit = defineEmits<{
   'update:filters': [filters: Record<string, unknown>];
@@ -72,6 +68,12 @@ function emitFilters() {
 function debouncedEmit() {
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(emitFilters, 300);
+}
+
+function onDateRangeChange(range: { from: string; to: string }) {
+  dateFrom.value = range.from;
+  dateTo.value = range.to;
+  emitFilters();
 }
 
 function clearFilters() {

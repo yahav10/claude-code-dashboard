@@ -1,3 +1,6 @@
+import { installNetworkGuard } from './middleware/network-guard.js';
+installNetworkGuard();
+
 import { buildApp } from './app.js';
 import { getDatabase, closeDatabase } from './db/connection.js';
 import { runFullIndex } from './services/indexer.js';
@@ -13,7 +16,7 @@ const progress = await runFullIndex(db, (p) => {
 });
 console.log(`Indexing complete: ${progress.processed} files processed, ${progress.skipped} skipped, ${progress.errors} errors`);
 
-const app = buildApp({ db });
+const app = buildApp({ db, privacyMode: process.env.CSI_PRIVACY_MODE !== 'false' });
 
 // Graceful shutdown
 const shutdown = async () => {

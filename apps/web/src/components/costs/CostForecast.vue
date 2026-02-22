@@ -1,6 +1,14 @@
 <template>
   <div class="chart-card">
-    <h3 class="chart-card__title">Cost Forecast (30-day)</h3>
+    <div class="chart-card__header">
+      <h3 class="chart-card__title">
+        Cost Forecast (30-day)
+        <InfoTooltip text="Projects your next 30 days of spending based on recent daily averages. The dashed line is an estimate — actual costs will vary with usage patterns." />
+      </h3>
+      <span v-if="forecast30d !== null" class="chart-card__badge">
+        Est. ${{ forecast30d.toFixed(0) }}
+      </span>
+    </div>
     <div ref="chartRef" class="chart-card__canvas"></div>
   </div>
 </template>
@@ -8,6 +16,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useEChart } from '../../composables/useEChart';
+import InfoTooltip from '../InfoTooltip.vue';
 
 const props = defineProps<{
   byDay: Array<{ date: string; costUsd: number }>;
@@ -54,36 +63,65 @@ const forecastData = computed(() => {
 });
 
 const chartOptions = computed(() => ({
-  tooltip: { trigger: 'axis' as const },
+  tooltip: {
+    trigger: 'axis' as const,
+    valueFormatter: (v: number) => `$${v.toFixed(2)}`,
+  },
   legend: {
     data: ['Actual', 'Forecast'],
     bottom: 0,
-    textStyle: { color: 'var(--color-text-secondary)' },
+    textStyle: { color: 'var(--color-text-secondary)', fontSize: 11 },
   },
+  grid: { left: 50, right: 20, top: 20, bottom: 40, containLabel: true },
   xAxis: {
     type: 'category' as const,
     data: allDates.value,
-    axisLabel: { rotate: 45 },
+    axisLabel: { rotate: 45, fontSize: 10 },
+    boundaryGap: false,
   },
   yAxis: {
     type: 'value' as const,
     axisLabel: { formatter: '${value}' },
+    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.04)' } },
   },
   series: [
     {
       name: 'Actual',
       type: 'line' as const,
       data: actualData.value,
-      itemStyle: { color: 'var(--color-chart-2)' },
       smooth: true,
+      symbol: 'none',
+      lineStyle: { width: 2, color: '#a78bfa' },
+      itemStyle: { color: '#a78bfa' },
+      areaStyle: {
+        color: {
+          type: 'linear' as const,
+          x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [
+            { offset: 0, color: 'rgba(167,139,250,0.3)' },
+            { offset: 1, color: 'rgba(167,139,250,0.02)' },
+          ],
+        },
+      },
     },
     {
       name: 'Forecast',
       type: 'line' as const,
       data: forecastData.value,
-      lineStyle: { type: 'dashed' as const },
-      itemStyle: { color: 'var(--color-accent-orange)' },
       smooth: true,
+      symbol: 'none',
+      lineStyle: { type: 'dashed' as const, width: 2, color: '#fb923c' },
+      itemStyle: { color: '#fb923c' },
+      areaStyle: {
+        color: {
+          type: 'linear' as const,
+          x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [
+            { offset: 0, color: 'rgba(251,146,60,0.15)' },
+            { offset: 1, color: 'rgba(251,146,60,0.01)' },
+          ],
+        },
+      },
     },
   ],
 }));
@@ -96,11 +134,26 @@ useEChart(chartRef, chartOptions);
   @include card;
   padding: $space-4;
 
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: $space-3;
+  }
+
   &__title {
     font-size: $font-sm;
     font-weight: $font-weight-semibold;
     color: var(--color-text-primary);
-    margin-bottom: $space-3;
+  }
+
+  &__badge {
+    font-size: $font-xs;
+    font-weight: $font-weight-semibold;
+    color: #fb923c;
+    background: rgba(251, 146, 60, 0.12);
+    padding: 2px $space-2;
+    border-radius: $radius-full;
   }
 
   &__canvas {

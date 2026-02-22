@@ -10,45 +10,105 @@ import { ref, computed } from 'vue';
 import { useEChart } from '../../composables/useEChart';
 
 const props = defineProps<{
-  data: Array<{ date: string; sessionCount: number }>;
+  data: Array<{ date: string; sessionCount: number; messageCount: number }>;
 }>();
 
 const chartRef = ref<HTMLElement | null>(null);
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const HOURS = Array.from({ length: 24 }, (_, i) => `${i}:00`);
 
-const heatmapData = computed(() => {
-  const grid = new Map<string, number>();
-  for (const item of props.data) {
-    const d = new Date(item.date);
-    const key = `${d.getDay()}-${d.getHours()}`;
-    grid.set(key, (grid.get(key) ?? 0) + item.sessionCount);
-  }
+/**
+ * Build a GitHub-style calendar grid: X = week columns, Y = day of week.
+ * Each cell is [weekIndex, dayOfWeek, sessionCount, dateLabel].
+ */
+const calendarData = computed(() => {
+  if (props.data.length === 0) return { weeks: [] as string[], cells: [] as Array<[number, number, number, string]> };
 
-  const result: Array<[number, number, number]> = [];
-  for (let day = 0; day < 7; day++) {
-    for (let hour = 0; hour < 24; hour++) {
-      result.push([hour, day, grid.get(`${day}-${hour}`) ?? 0]);
+  const sorted = [...props.data].sort((a, b) => a.date.localeCompare(b.date));
+  const lookup = new Map(sorted.map((d) => [d.date, d.sessionCount]));
+
+  // Build continuous range from first to last date
+  const start = new Date(sorted[0].date + 'T00:00:00');
+  const end = new Date(sorted[sorted.length - 1].date + 'T00:00:00');
+
+  const cells: Array<[number, number, number, string]> = [];
+  const weeks: string[] = [];
+  let weekIdx = -1;
+  let lastWeek = -1;
+
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const iso = cursor.toISOString().slice(0, 10);
+    const dayOfWeek = cursor.getDay(); // 0=Sun
+    const weekNum = getWeekNumber(cursor);
+
+    if (weekNum !== lastWeek) {
+      weekIdx++;
+      // Label every other week to avoid crowding
+      weeks.push(weekIdx % 2 === 0 ? iso.slice(5) : '');
+      lastWeek = weekNum;
     }
+
+    cells.push([weekIdx, dayOfWeek, lookup.get(iso) ?? 0, iso]);
+    cursor.setDate(cursor.getDate() + 1);
   }
-  return result;
+
+  return { weeks, cells };
 });
 
-const maxVal = computed(() => Math.max(1, ...heatmapData.value.map((d) => d[2])));
+function getWeekNumber(d: Date): number {
+  const oneJan = new Date(d.getFullYear(), 0, 1);
+  return Math.ceil(((d.getTime() - oneJan.getTime()) / 86400000 + oneJan.getDay() + 1) / 7);
+}
 
-const chartOptions = computed(() => ({
-  tooltip: { formatter: (p: { data: [number, number, number] }) => `${DAYS[p.data[1]]} ${HOURS[p.data[0]]}: ${p.data[2]} sessions` },
-  xAxis: { type: 'category' as const, data: HOURS, splitArea: { show: true } },
-  yAxis: { type: 'category' as const, data: DAYS },
-  visualMap: { min: 0, max: maxVal.value, show: false, inRange: { color: ['#161822', '#60a5fa'] } },
-  series: [{
-    type: 'heatmap' as const,
-    data: heatmapData.value,
-    label: { show: false },
-    emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.5)' } },
-  }],
-}));
+const maxVal = computed(() => Math.max(1, ...calendarData.value.cells.map((c) => c[2])));
+
+const chartOptions = computed(() => {
+  const { weeks, cells } = calendarData.value;
+
+  return {
+    tooltip: {
+      formatter: (p: { data: [number, number, number, string] }) => {
+        const [, day, count, date] = p.data;
+        return `${date} (${DAYS[day]})<br/><strong>${count}</strong> sessions`;
+      },
+    },
+    grid: { left: 40, right: 10, top: 10, bottom: 20, containLabel: false },
+    xAxis: {
+      type: 'category' as const,
+      data: weeks,
+      position: 'bottom' as const,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { fontSize: 9, color: 'var(--color-text-tertiary)' },
+      splitArea: { show: false },
+    },
+    yAxis: {
+      type: 'category' as const,
+      data: DAYS,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { fontSize: 10, color: 'var(--color-text-tertiary)' },
+    },
+    visualMap: {
+      min: 0,
+      max: maxVal.value,
+      show: false,
+      inRange: {
+        color: ['#1a1d2e', '#1e3a5f', '#2563eb', '#60a5fa'],
+      },
+    },
+    series: [{
+      type: 'heatmap' as const,
+      data: cells,
+      label: { show: false },
+      itemStyle: { borderColor: 'var(--color-bg-elevated)', borderWidth: 2, borderRadius: 3 },
+      emphasis: {
+        itemStyle: { shadowBlur: 6, shadowColor: 'rgba(96,165,250,0.4)' },
+      },
+    }],
+  };
+});
 
 useEChart(chartRef, chartOptions);
 </script>

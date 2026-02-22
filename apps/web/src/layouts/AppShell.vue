@@ -2,19 +2,23 @@
   <div class="app-shell">
     <TheSidebar />
     <div class="app-shell__main">
+      <TheHeader />
       <TheKpiBar />
       <div class="app-shell__content">
         <ErrorBoundary>
           <router-view />
         </ErrorBoundary>
       </div>
+      <TheFooter />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import TheSidebar from '../components/TheSidebar.vue';
+import TheHeader from '../components/TheHeader.vue';
 import TheKpiBar from '../components/TheKpiBar.vue';
+import TheFooter from '../components/TheFooter.vue';
 import ErrorBoundary from '../components/ErrorBoundary.vue';
 </script>
 

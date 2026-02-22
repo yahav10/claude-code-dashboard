@@ -20,31 +20,60 @@ const movingAvg = computed(() => {
   return props.data.map((_, i) => {
     const start = Math.max(0, i - window + 1);
     const slice = props.data.slice(start, i + 1);
-    return slice.reduce((sum, d) => sum + d.costUsd, 0) / slice.length;
+    return +(slice.reduce((sum, d) => sum + d.costUsd, 0) / slice.length).toFixed(2);
   });
 });
 
 const chartOptions = computed(() => ({
-  tooltip: { trigger: 'axis' as const },
-  legend: { data: ['Daily Cost', '7-day Avg'], bottom: 0, textStyle: { color: 'var(--color-text-secondary)' } },
-  xAxis: { type: 'category' as const, data: props.data.map((d) => d.date), axisLabel: { rotate: 45 } },
-  yAxis: { type: 'value' as const, axisLabel: { formatter: '${value}' } },
+  tooltip: {
+    trigger: 'axis' as const,
+    valueFormatter: (v: number) => `$${v.toFixed(2)}`,
+  },
+  legend: {
+    data: ['Daily Cost', '7-day Avg'],
+    bottom: 0,
+    textStyle: { color: 'var(--color-text-secondary)', fontSize: 11 },
+  },
+  grid: { left: 50, right: 20, top: 20, bottom: 40, containLabel: true },
+  xAxis: {
+    type: 'category' as const,
+    data: props.data.map((d) => d.date),
+    axisLabel: { rotate: 45, fontSize: 10 },
+    boundaryGap: false,
+  },
+  yAxis: {
+    type: 'value' as const,
+    axisLabel: { formatter: '${value}' },
+    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.04)' } },
+  },
   series: [
     {
       name: 'Daily Cost',
       type: 'line' as const,
       data: props.data.map((d) => d.costUsd),
-      areaStyle: { color: 'rgba(167,139,250,0.15)' },
-      itemStyle: { color: 'var(--color-chart-2)' },
       smooth: true,
+      symbol: 'none',
+      lineStyle: { width: 2, color: '#a78bfa' },
+      itemStyle: { color: '#a78bfa' },
+      areaStyle: {
+        color: {
+          type: 'linear' as const,
+          x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [
+            { offset: 0, color: 'rgba(167,139,250,0.35)' },
+            { offset: 1, color: 'rgba(167,139,250,0.02)' },
+          ],
+        },
+      },
     },
     {
       name: '7-day Avg',
       type: 'line' as const,
       data: movingAvg.value,
-      lineStyle: { type: 'dashed' as const },
-      itemStyle: { color: 'var(--color-chart-4)' },
       smooth: true,
+      symbol: 'none',
+      lineStyle: { type: 'dashed' as const, width: 2, color: '#fb923c' },
+      itemStyle: { color: '#fb923c' },
     },
   ],
 }));

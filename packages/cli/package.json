@@ -1,16 +1,33 @@
 {
-  "name": "claude-session-intelligence",
+  "name": "claude-code-dashboard",
   "version": "0.1.0",
   "description": "Local-first analytics dashboard for Claude Code usage",
   "type": "module",
   "bin": {
-    "claude-session-intelligence": "./dist/index.js"
+    "claude-code-dashboard": "./dist/index.js"
   },
   "files": ["dist"],
   "scripts": {
     "build": "tsc",
     "dev": "tsx src/index.ts"
   },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yahav10/claude-code-dashboard.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/yahav10/claude-code-dashboard#readme",
+  "keywords": [
+    "claude",
+    "claude-code",
+    "analytics",
+    "dashboard",
+    "local-first",
+    "privacy",
+    "ai",
+    "developer-tools"
+  ],
   "dependencies": {
     "commander": "^14.0.0",
     "open": "^10.0.0",

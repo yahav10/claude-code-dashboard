@@ -36,17 +36,38 @@ export function registerStatsRoutes(app: FastifyInstance, queries: Queries, db: 
         COUNT(*) as messageCount,
         SUM(m.input_tokens) as totalInputTokens,
         SUM(m.output_tokens) as totalOutputTokens,
-        SUM(m.cost_usd) as totalCostUsd
+        SUM(m.cache_read_tokens) as totalCacheReadTokens,
+        SUM(m.cost_usd) as totalCostUsd,
+        SUM(CASE WHEN m.is_error = 1 THEN 1 ELSE 0 END) as errorCount,
+        COUNT(DISTINCT m.session_id) as sessionCount
       FROM messages m
       WHERE m.model IS NOT NULL
       GROUP BY m.model
       ORDER BY totalCostUsd DESC
     `).all();
 
-    return { models: rows };
+    const byDay = db.prepare(`
+      SELECT
+        DATE(m.timestamp) as date,
+        m.model,
+        COUNT(*) as messageCount,
+        SUM(m.cost_usd) as costUsd
+      FROM messages m
+      WHERE m.model IS NOT NULL AND m.timestamp IS NOT NULL
+      GROUP BY DATE(m.timestamp), m.model
+      ORDER BY date ASC
+    `).all();
+
+    return { models: rows, byDay };
   });
 
-  app.get('/api/stats/tools', async () => {
+  app.get('/api/stats/tools', async (request) => {
+    const { days } = request.query as { days?: string };
+    const daysNum = days ? parseInt(days, 10) : 0;
+    const cutoff = daysNum > 0
+      ? new Date(Date.now() - daysNum * 86400000).toISOString()
+      : null;
+
     const rows = db.prepare(`
       SELECT
         m.tool_name as name,
@@ -59,11 +80,140 @@ export function registerStatsRoutes(app: FastifyInstance, queries: Queries, db: 
         AVG(m.input_tokens + m.output_tokens) as avgTokens
       FROM messages m
       WHERE m.tool_name IS NOT NULL AND m.type IN ('tool_use', 'tool_result')
+        ${cutoff ? "AND m.timestamp >= ?" : ""}
       GROUP BY m.tool_name
       ORDER BY invocationCount DESC
-    `).all();
+    `).all(...(cutoff ? [cutoff] : []));
 
     return { tools: rows };
+  });
+
+  app.get('/api/stats/cache', async () => {
+    const totals = db.prepare(`
+      SELECT
+        COALESCE(SUM(cache_read_tokens), 0) as totalCacheReadTokens,
+        COALESCE(SUM(cache_creation_tokens), 0) as totalCacheCreationTokens,
+        COALESCE(SUM(input_tokens), 0) as totalInputTokens,
+        COALESCE(SUM(cost_usd), 0) as totalCostUsd
+      FROM messages
+      WHERE model IS NOT NULL
+    `).get() as {
+      totalCacheReadTokens: number;
+      totalCacheCreationTokens: number;
+      totalInputTokens: number;
+      totalCostUsd: number;
+    };
+
+    const readable = totals.totalCacheReadTokens + totals.totalInputTokens;
+    const cacheHitRate = readable > 0 ? totals.totalCacheReadTokens / readable : 0;
+
+    // Cache reads cost ~10% of input price. Savings = cache_read * avg_input_cost * 0.9
+    const totalTokens = totals.totalInputTokens + totals.totalCacheReadTokens;
+    const avgCostPerToken = totalTokens > 0 ? totals.totalCostUsd / totalTokens : 0;
+    const estimatedSavingsUsd = totals.totalCacheReadTokens * avgCostPerToken * 0.9;
+
+    const byDay = db.prepare(`
+      SELECT
+        DATE(timestamp) as date,
+        COALESCE(SUM(cache_read_tokens), 0) as cacheReadTokens,
+        COALESCE(SUM(cache_creation_tokens), 0) as cacheCreationTokens,
+        COALESCE(SUM(input_tokens), 0) as inputTokens
+      FROM messages
+      WHERE model IS NOT NULL AND timestamp IS NOT NULL
+      GROUP BY DATE(timestamp)
+      ORDER BY date ASC
+      LIMIT 90
+    `).all() as Array<{
+      date: string;
+      cacheReadTokens: number;
+      cacheCreationTokens: number;
+      inputTokens: number;
+    }>;
+
+    const byDayWithRate = byDay.map((d) => {
+      const r = d.cacheReadTokens + d.inputTokens;
+      return { ...d, hitRate: r > 0 ? d.cacheReadTokens / r : 0 };
+    });
+
+    const byModel = db.prepare(`
+      SELECT
+        model,
+        COALESCE(SUM(cache_read_tokens), 0) as cacheReadTokens,
+        COALESCE(SUM(cache_creation_tokens), 0) as cacheCreationTokens,
+        COALESCE(SUM(input_tokens), 0) as inputTokens,
+        COALESCE(SUM(cost_usd), 0) as costUsd
+      FROM messages
+      WHERE model IS NOT NULL
+      GROUP BY model
+      ORDER BY cacheReadTokens DESC
+    `).all() as Array<{
+      model: string;
+      cacheReadTokens: number;
+      cacheCreationTokens: number;
+      inputTokens: number;
+      costUsd: number;
+    }>;
+
+    const byModelWithRate = byModel.map((m) => {
+      const r = m.cacheReadTokens + m.inputTokens;
+      return { ...m, hitRate: r > 0 ? m.cacheReadTokens / r : 0 };
+    });
+
+    return {
+      totalCacheReadTokens: totals.totalCacheReadTokens,
+      totalCacheCreationTokens: totals.totalCacheCreationTokens,
+      totalInputTokens: totals.totalInputTokens,
+      cacheHitRate,
+      estimatedSavingsUsd,
+      byDay: byDayWithRate,
+      byModel: byModelWithRate,
+    };
+  });
+
+  app.get('/api/stats/skills', async (request) => {
+    const { days } = request.query as { days?: string };
+    const daysNum = days ? parseInt(days, 10) : 0;
+    const cutoff = daysNum > 0
+      ? new Date(Date.now() - daysNum * 86400000).toISOString()
+      : null;
+    const timeFilter = cutoff ? "AND m.timestamp >= ?" : "";
+    const params = cutoff ? [cutoff] : [];
+
+    const skills = db.prepare(`
+      SELECT
+        m.tool_name as name,
+        COUNT(*) as invocationCount,
+        COUNT(DISTINCT m.session_id) as sessionCount
+      FROM messages m
+      WHERE m.tool_name LIKE 'Skill(%' ${timeFilter}
+      GROUP BY m.tool_name
+      ORDER BY invocationCount DESC
+    `).all(...params) as Array<{ name: string; invocationCount: number; sessionCount: number }>;
+
+    // Clean "Skill(brainstorming)" → "brainstorming"
+    const cleaned = skills.map((s) => ({
+      ...s,
+      name: s.name.replace(/^Skill\((.+)\)$/, '$1'),
+    }));
+
+    const subagents = db.prepare(`
+      SELECT
+        m.tool_name as name,
+        COUNT(*) as invocationCount,
+        COUNT(DISTINCT m.session_id) as sessionCount
+      FROM messages m
+      WHERE m.tool_name LIKE 'Task(%' ${timeFilter}
+      GROUP BY m.tool_name
+      ORDER BY invocationCount DESC
+    `).all(...params) as Array<{ name: string; invocationCount: number; sessionCount: number }>;
+
+    // Clean "Task(Explore)" → "Explore"
+    const cleanedSubagents = subagents.map((s) => ({
+      ...s,
+      name: s.name.replace(/^Task\((.+)\)$/, '$1'),
+    }));
+
+    return { skills: cleaned, subagents: cleanedSubagents };
   });
 
   app.get('/api/stats/costs', async () => {

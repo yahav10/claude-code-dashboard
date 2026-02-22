@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
+import fastifyWebsocket from '@fastify/websocket';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import type Database from 'better-sqlite3';
@@ -10,11 +11,14 @@ import { registerStatsRoutes } from './routes/stats.js';
 import { registerInsightsRoutes } from './routes/insights.js';
 import { registerExportRoutes } from './routes/export.js';
 import { registerLiveRoutes } from './routes/live.js';
+import { registerAgentRoutes } from './routes/agent.js';
+import { registerPrivacyMiddleware } from './middleware/privacy.js';
 
 export interface AppOptions {
   staticDir?: string;
   logger?: boolean;
   db?: Database.Database;
+  privacyMode?: boolean;
 }
 
 export function buildApp(options: AppOptions = {}): FastifyInstance {
@@ -30,6 +34,14 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     reply.header('X-Frame-Options', 'DENY');
   });
 
+  // Privacy middleware: PII redaction on API responses
+  registerPrivacyMiddleware(app, {
+    enabled: options.privacyMode !== false,
+    redactPII: true,
+    hashPaths: false,
+    redactContent: false,
+  });
+
   // Register API routes if db is provided
   if (options.db) {
     const queries = createQueries(options.db);
@@ -41,6 +53,14 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   }
 
   registerLiveRoutes(app);
+
+  // WebSocket support for interactive agent control
+  // Agent routes must be registered INSIDE the websocket plugin scope
+  // so the onRoute hook is active when the websocket route is defined.
+  app.register(async (instance) => {
+    await instance.register(fastifyWebsocket);
+    registerAgentRoutes(instance);
+  });
 
   // Serve static files and SPA fallback in production
   if (options.staticDir) {

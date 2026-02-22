@@ -7,7 +7,7 @@ export function printBanner(options: {
   const lines = [
     '',
     ' ╔═══════════════════════════════════════════╗',
-    ' ║  Claude Session Intelligence v0.1.0       ║',
+    ' ║  Claude Code Dashboard v0.1.0              ║',
     ' ║  Local-first analytics for Claude Code    ║',
     ' ╠═══════════════════════════════════════════╣',
     ` ║  Dashboard: http://localhost:${options.port}${' '.repeat(9 - String(options.port).length)}║`,

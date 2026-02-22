@@ -16,13 +16,65 @@ const props = defineProps<{
 const chartRef = ref<HTMLElement | null>(null);
 
 const chartOptions = computed(() => ({
-  tooltip: { trigger: 'axis' as const },
-  legend: { data: ['Sessions', 'Messages'], bottom: 0, textStyle: { color: 'var(--color-text-secondary)' } },
-  xAxis: { type: 'category' as const, data: props.data.map((d) => d.date), axisLabel: { rotate: 45 } },
-  yAxis: { type: 'value' as const },
+  tooltip: {
+    trigger: 'axis' as const,
+    axisPointer: { type: 'shadow' as const },
+  },
+  legend: {
+    data: ['Messages', 'Sessions'],
+    bottom: 0,
+    textStyle: { color: 'var(--color-text-secondary)', fontSize: 11 },
+  },
+  grid: { left: 50, right: 50, top: 20, bottom: 40, containLabel: true },
+  xAxis: {
+    type: 'category' as const,
+    data: props.data.map((d) => d.date),
+    axisLabel: { rotate: 45, fontSize: 10 },
+  },
+  yAxis: [
+    {
+      type: 'value' as const,
+      name: 'Messages',
+      nameTextStyle: { color: 'var(--color-text-tertiary)', fontSize: 10 },
+      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.04)' } },
+    },
+    {
+      type: 'value' as const,
+      name: 'Sessions',
+      nameTextStyle: { color: 'var(--color-text-tertiary)', fontSize: 10 },
+      splitLine: { show: false },
+    },
+  ],
   series: [
-    { name: 'Sessions', type: 'bar' as const, stack: 'activity', data: props.data.map((d) => d.sessionCount), itemStyle: { color: 'var(--color-chart-1)' } },
-    { name: 'Messages', type: 'bar' as const, stack: 'activity', data: props.data.map((d) => d.messageCount), itemStyle: { color: 'rgba(96,165,250,0.3)' } },
+    {
+      name: 'Messages',
+      type: 'bar' as const,
+      yAxisIndex: 0,
+      data: props.data.map((d) => d.messageCount),
+      itemStyle: {
+        color: {
+          type: 'linear' as const,
+          x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [
+            { offset: 0, color: '#60a5fa' },
+            { offset: 1, color: 'rgba(96,165,250,0.25)' },
+          ],
+        },
+        borderRadius: [3, 3, 0, 0],
+      },
+      barMaxWidth: 24,
+    },
+    {
+      name: 'Sessions',
+      type: 'line' as const,
+      yAxisIndex: 1,
+      data: props.data.map((d) => d.sessionCount),
+      smooth: true,
+      symbol: 'circle',
+      symbolSize: 5,
+      itemStyle: { color: '#4ade80' },
+      lineStyle: { width: 2 },
+    },
   ],
 }));
 

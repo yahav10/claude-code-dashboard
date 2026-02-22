@@ -1,6 +1,6 @@
 export const MESSAGE_TYPES = [
   'user', 'assistant', 'tool_use', 'tool_result',
-  'queue-operation', 'file-history-snapshot',
+  'queue-operation', 'file-history-snapshot', 'system', 'progress',
 ] as const;
 export type MessageType = (typeof MESSAGE_TYPES)[number];
 

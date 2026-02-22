@@ -17,7 +17,10 @@ export function initializeSchema(db: Database.Database): void {
       modified_at TEXT,
       duration_ms INTEGER NOT NULL DEFAULT 0,
       file_path TEXT NOT NULL,
-      file_mtime INTEGER NOT NULL DEFAULT 0
+      file_mtime INTEGER NOT NULL DEFAULT 0,
+      cli_version TEXT,
+      permission_mode TEXT,
+      slug TEXT
     );
 
     CREATE TABLE IF NOT EXISTS messages (
@@ -42,11 +45,18 @@ export function initializeSchema(db: Database.Database): void {
       total_input_tokens INTEGER NOT NULL DEFAULT 0,
       total_output_tokens INTEGER NOT NULL DEFAULT 0,
       total_cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+      total_cache_creation_tokens INTEGER NOT NULL DEFAULT 0,
+      cache_hit_rate REAL NOT NULL DEFAULT 0,
       total_cost_usd REAL NOT NULL DEFAULT 0,
       tool_call_count INTEGER NOT NULL DEFAULT 0,
       error_count INTEGER NOT NULL DEFAULT 0,
       models_used TEXT NOT NULL DEFAULT '[]',
-      unique_tools TEXT NOT NULL DEFAULT '[]'
+      unique_tools TEXT NOT NULL DEFAULT '[]',
+      compaction_count INTEGER NOT NULL DEFAULT 0,
+      files_modified_count INTEGER NOT NULL DEFAULT 0,
+      skills_used TEXT NOT NULL DEFAULT '[]',
+      thinking_block_count INTEGER NOT NULL DEFAULT 0,
+      image_count INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE INDEX IF NOT EXISTS idx_sessions_created_at ON sessions(created_at);
@@ -54,4 +64,30 @@ export function initializeSchema(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_messages_session_id ON messages(session_id);
     CREATE INDEX IF NOT EXISTS idx_messages_timestamp ON messages(timestamp);
   `);
+
+  // Migrate existing databases: add columns if they don't exist
+  migrateSchema(db);
+}
+
+function migrateSchema(db: Database.Database): void {
+  const addColumnIfMissing = (table: string, column: string, definition: string) => {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+    if (!cols.some((c) => c.name === column)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
+  };
+
+  // sessions table migrations
+  addColumnIfMissing('sessions', 'cli_version', 'TEXT');
+  addColumnIfMissing('sessions', 'permission_mode', 'TEXT');
+  addColumnIfMissing('sessions', 'slug', 'TEXT');
+
+  // session_stats table migrations
+  addColumnIfMissing('session_stats', 'total_cache_creation_tokens', 'INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing('session_stats', 'cache_hit_rate', 'REAL NOT NULL DEFAULT 0');
+  addColumnIfMissing('session_stats', 'compaction_count', 'INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing('session_stats', 'files_modified_count', 'INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing('session_stats', 'skills_used', "TEXT NOT NULL DEFAULT '[]'");
+  addColumnIfMissing('session_stats', 'thinking_block_count', 'INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing('session_stats', 'image_count', 'INTEGER NOT NULL DEFAULT 0');
 }

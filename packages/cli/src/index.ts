@@ -6,7 +6,7 @@ import { existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 
 const program = new Command()
-  .name('claude-session-intelligence')
+  .name('claude-code-dashboard')
   .description('Local-first analytics dashboard for Claude Code usage')
   .version('0.1.0')
   .option('--dir <path>', 'Directory to scan for Claude sessions', resolve(homedir(), '.claude'))
@@ -32,7 +32,11 @@ const program = new Command()
     }
 
     try {
-      // 3. Dynamic import of server (allows workspace resolution)
+      // 3. Install network guard before any other imports
+      const { installNetworkGuard } = await import('@csi/server/src/middleware/network-guard.js');
+      installNetworkGuard();
+
+      // 4. Dynamic import of server (allows workspace resolution)
       const { buildApp } = await import('@csi/server/src/app.js');
       const { getDatabase, closeDatabase } = await import('@csi/server/src/db/connection.js');
       const { runFullIndex } = await import('@csi/server/src/services/indexer.js');
@@ -59,7 +63,7 @@ const program = new Command()
       const staticDir = existsSync(webDistDev) ? webDistDev : existsSync(webDistProd) ? webDistProd : undefined;
 
       // 6. Start server
-      const app = buildApp({ db, logger: false, staticDir });
+      const app = buildApp({ db, logger: false, staticDir, privacyMode: options.privacyMode !== false });
 
       // Graceful shutdown
       const shutdown = async () => {

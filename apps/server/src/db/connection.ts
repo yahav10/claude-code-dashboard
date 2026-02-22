@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 let _db: Database.Database | null = null;
 
 export function getDbPath(): string {
-  const cacheDir = resolve(homedir(), '.cache', 'claude-session-intelligence');
+  const cacheDir = resolve(homedir(), '.cache', 'claude-code-dashboard');
   mkdirSync(cacheDir, { recursive: true });
   return resolve(cacheDir, 'index.db');
 }

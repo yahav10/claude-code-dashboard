@@ -38,8 +38,8 @@ export interface Queries {
 
 export function createQueries(db: Database.Database): Queries {
   const upsertSession = db.prepare(`
-    INSERT INTO sessions (id, project_path, git_branch, first_prompt, message_count, created_at, modified_at, duration_ms, file_path, file_mtime)
-    VALUES (@id, @project_path, @git_branch, @first_prompt, @message_count, @created_at, @modified_at, @duration_ms, @file_path, @file_mtime)
+    INSERT INTO sessions (id, project_path, git_branch, first_prompt, message_count, created_at, modified_at, duration_ms, file_path, file_mtime, cli_version, permission_mode, slug)
+    VALUES (@id, @project_path, @git_branch, @first_prompt, @message_count, @created_at, @modified_at, @duration_ms, @file_path, @file_mtime, @cli_version, @permission_mode, @slug)
     ON CONFLICT(id) DO UPDATE SET
       project_path = @project_path,
       git_branch = @git_branch,
@@ -49,7 +49,10 @@ export function createQueries(db: Database.Database): Queries {
       modified_at = @modified_at,
       duration_ms = @duration_ms,
       file_path = @file_path,
-      file_mtime = @file_mtime
+      file_mtime = @file_mtime,
+      cli_version = @cli_version,
+      permission_mode = @permission_mode,
+      slug = @slug
   `);
 
   const upsertMessage = db.prepare(`
@@ -70,17 +73,24 @@ export function createQueries(db: Database.Database): Queries {
   `);
 
   const upsertSessionStats = db.prepare(`
-    INSERT INTO session_stats (session_id, total_input_tokens, total_output_tokens, total_cache_read_tokens, total_cost_usd, tool_call_count, error_count, models_used, unique_tools)
-    VALUES (@session_id, @total_input_tokens, @total_output_tokens, @total_cache_read_tokens, @total_cost_usd, @tool_call_count, @error_count, @models_used, @unique_tools)
+    INSERT INTO session_stats (session_id, total_input_tokens, total_output_tokens, total_cache_read_tokens, total_cache_creation_tokens, cache_hit_rate, total_cost_usd, tool_call_count, error_count, models_used, unique_tools, compaction_count, files_modified_count, skills_used, thinking_block_count, image_count)
+    VALUES (@session_id, @total_input_tokens, @total_output_tokens, @total_cache_read_tokens, @total_cache_creation_tokens, @cache_hit_rate, @total_cost_usd, @tool_call_count, @error_count, @models_used, @unique_tools, @compaction_count, @files_modified_count, @skills_used, @thinking_block_count, @image_count)
     ON CONFLICT(session_id) DO UPDATE SET
       total_input_tokens = @total_input_tokens,
       total_output_tokens = @total_output_tokens,
       total_cache_read_tokens = @total_cache_read_tokens,
+      total_cache_creation_tokens = @total_cache_creation_tokens,
+      cache_hit_rate = @cache_hit_rate,
       total_cost_usd = @total_cost_usd,
       tool_call_count = @tool_call_count,
       error_count = @error_count,
       models_used = @models_used,
-      unique_tools = @unique_tools
+      unique_tools = @unique_tools,
+      compaction_count = @compaction_count,
+      files_modified_count = @files_modified_count,
+      skills_used = @skills_used,
+      thinking_block_count = @thinking_block_count,
+      image_count = @image_count
   `);
 
   const deleteSessionMessages = db.prepare(`DELETE FROM messages WHERE session_id = ?`);
@@ -172,7 +182,10 @@ export function createQueries(db: Database.Database): Queries {
   function getSessionDetail(sessionId: string) {
     const session = db.prepare(`
       SELECT s.*, st.total_input_tokens, st.total_output_tokens, st.total_cache_read_tokens,
-        st.total_cost_usd, st.tool_call_count, st.error_count, st.models_used, st.unique_tools
+        st.total_cache_creation_tokens, st.cache_hit_rate,
+        st.total_cost_usd, st.tool_call_count, st.error_count, st.models_used, st.unique_tools,
+        st.compaction_count, st.files_modified_count, st.skills_used,
+        st.thinking_block_count, st.image_count
       FROM sessions s
       LEFT JOIN session_stats st ON s.id = st.session_id
       WHERE s.id = ?

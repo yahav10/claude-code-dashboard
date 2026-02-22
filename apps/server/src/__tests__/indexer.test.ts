@@ -69,6 +69,9 @@ describe('indexer integration', () => {
         duration_ms: summary.durationMs,
         file_path: file.path,
         file_mtime: file.mtime,
+        cli_version: summary.cliVersion ?? null,
+        permission_mode: summary.permissionMode ?? null,
+        slug: summary.slug ?? null,
       });
 
       queries.upsertSessionStats.run({
@@ -76,11 +79,18 @@ describe('indexer integration', () => {
         total_input_tokens: summary.totalInputTokens,
         total_output_tokens: summary.totalOutputTokens,
         total_cache_read_tokens: summary.totalCacheReadTokens,
+        total_cache_creation_tokens: summary.totalCacheCreationTokens ?? 0,
+        cache_hit_rate: summary.cacheHitRate ?? 0,
         total_cost_usd: summary.totalCostUsd,
         tool_call_count: summary.toolCallCount,
         error_count: summary.errorCount,
         models_used: JSON.stringify(summary.modelsUsed),
         unique_tools: JSON.stringify(summary.uniqueTools),
+        compaction_count: summary.compactionCount ?? 0,
+        files_modified_count: summary.filesModifiedCount ?? 0,
+        skills_used: JSON.stringify(summary.skillsUsed ?? []),
+        thinking_block_count: summary.thinkingBlockCount ?? 0,
+        image_count: summary.imageCount ?? 0,
       });
     }
 
@@ -115,6 +125,9 @@ describe('indexer integration', () => {
       duration_ms: summary.durationMs,
       file_path: file.path,
       file_mtime: file.mtime,
+      cli_version: summary.cliVersion ?? null,
+      permission_mode: summary.permissionMode ?? null,
+      slug: summary.slug ?? null,
     });
 
     // Check mtime returns the stored value
@@ -142,6 +155,9 @@ describe('indexer integration', () => {
       duration_ms: summary.durationMs,
       file_path: file.path,
       file_mtime: file.mtime,
+      cli_version: summary.cliVersion ?? null,
+      permission_mode: summary.permissionMode ?? null,
+      slug: summary.slug ?? null,
     });
 
     // Insert some messages
