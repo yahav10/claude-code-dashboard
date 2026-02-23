@@ -15,15 +15,14 @@
       :disabled="disabled || !text.trim()"
       @click="handleSend"
     >
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <path d="M14 2L7 9M14 2L10 14L7 9M14 2L2 6L7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+      <SendHorizontal :size="16" />
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, nextTick } from 'vue';
+import { SendHorizontal } from 'lucide-vue-next';
 
 defineProps<{
   disabled: boolean;

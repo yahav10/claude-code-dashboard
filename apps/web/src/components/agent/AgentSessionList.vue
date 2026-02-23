@@ -3,13 +3,10 @@
     <div class="session-list__header">
       <h3 class="session-list__title">Recent Sessions</h3>
       <button class="session-list__refresh" :disabled="loading" @click="fetchSessions">
-        <svg
-          width="14" height="14" viewBox="0 0 14 14" fill="none"
+        <RefreshCw
+          :size="14"
           :class="{ 'session-list__refresh-icon--spinning': loading }"
-        >
-          <path d="M1.5 7a5.5 5.5 0 019.36-3.93M12.5 7a5.5 5.5 0 01-9.36 3.93" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M11 1v3h-3M3 13v-3h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        />
       </button>
     </div>
 
@@ -53,6 +50,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { RefreshCw } from 'lucide-vue-next';
 import { apiGet } from '../../composables/useApi';
 
 interface SessionItem {

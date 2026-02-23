@@ -5,10 +5,7 @@
         <div class="approval-modal__accent" :class="`approval-modal__accent--${request.riskLevel}`"></div>
 
         <div class="approval-modal__header">
-          <svg class="approval-modal__warn-icon" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2"/>
-          </svg>
+          <TriangleAlert class="approval-modal__warn-icon" :size="24" />
           <div>
             <h3 class="approval-modal__title">{{ riskTitle }} Permission</h3>
             <p class="approval-modal__subtitle">Security Approval Required</p>
@@ -19,10 +16,7 @@
           <div class="approval-modal__actions-box">
             <p class="approval-modal__actions-label">The agent is requesting to:</p>
             <div class="approval-modal__action-item">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M2 3h10v9H2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-                <path d="M5 1v4M9 1v4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-              </svg>
+              <Terminal :size="14" />
               <span><strong>{{ request.toolName }}</strong></span>
             </div>
             <pre class="approval-modal__params"><code>{{ formatInput(request.input) }}</code></pre>
@@ -53,6 +47,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { TriangleAlert, Terminal } from 'lucide-vue-next';
 import type { AgentPermissionRequest } from '../../stores/agent';
 
 const props = defineProps<{

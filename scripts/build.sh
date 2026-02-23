@@ -1,29 +1,34 @@
 #!/bin/bash
 set -e
 
-echo "Building claude-code-dashboard..."
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+CLI_DIR="$ROOT_DIR/packages/cli"
 
-# Build packages in dependency order
-echo "  → shared-types"
-pnpm --filter @csi/shared-types build
+echo "Building claude-code-insights..."
+echo ""
 
-echo "  → cost-engine"
-pnpm --filter @csi/cost-engine build
-
-echo "  → session-parser"
-pnpm --filter @csi/session-parser build
-
-echo "  → insights-engine"
-pnpm --filter @csi/insights-engine build
-
-echo "  → server"
-pnpm --filter @csi/server build
-
+# 1. Build the web frontend (Vite production build)
 echo "  → web (Vite production build)"
 pnpm --filter @csi/web build
 
-echo "  → cli"
-pnpm --filter claude-code-dashboard build
+# 2. Bundle the CLI + server into a single distributable
+echo "  → cli + server (tsup bundle)"
+pnpm --filter claude-code-insights build
+
+# 3. Copy web assets into the CLI dist for publishing
+echo "  → copying web assets into CLI dist"
+rm -rf "$CLI_DIR/dist/web"
+cp -r "$ROOT_DIR/apps/web/dist" "$CLI_DIR/dist/web"
+
+# 4. Copy README into CLI package for npm
+echo "  → copying README"
+cp "$ROOT_DIR/README.md" "$CLI_DIR/README.md"
 
 echo ""
 echo "Build complete!"
+echo ""
+echo "To test locally:"
+echo "  node packages/cli/dist/index.js"
+echo ""
+echo "To publish:"
+echo "  cd packages/cli && npm publish"

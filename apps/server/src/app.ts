@@ -12,6 +12,7 @@ import { registerInsightsRoutes } from './routes/insights.js';
 import { registerExportRoutes } from './routes/export.js';
 import { registerLiveRoutes } from './routes/live.js';
 import { registerAgentRoutes } from './routes/agent.js';
+import { registerBrowseRoutes } from './routes/browse.js';
 import { registerPrivacyMiddleware } from './middleware/privacy.js';
 
 export interface AppOptions {
@@ -53,6 +54,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   }
 
   registerLiveRoutes(app);
+  registerBrowseRoutes(app);
 
   // WebSocket support for interactive agent control
   // Agent routes must be registered INSIDE the websocket plugin scope

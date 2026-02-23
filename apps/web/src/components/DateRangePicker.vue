@@ -11,10 +11,7 @@
     </button>
     <div class="date-range__custom">
       <button class="date-range__pill" :class="{ 'date-range__pill--active': showCustom }" @click="toggleCustom">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <rect x="1" y="2" width="12" height="11" rx="1" stroke="currentColor" stroke-width="1.3"/>
-          <path d="M1 5h12M4 1v2M10 1v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-        </svg>
+        <CalendarDays :size="14" />
       </button>
       <div v-if="showCustom" class="date-range__inputs">
         <input type="date" :value="from" class="date-range__input" @change="(e) => emitCustom((e.target as HTMLInputElement).value, to)" />
@@ -27,6 +24,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { CalendarDays } from 'lucide-vue-next';
 
 interface Preset {
   label: string;

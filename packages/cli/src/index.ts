@@ -4,9 +4,17 @@ import { resolve, dirname } from 'path';
 import { homedir } from 'os';
 import { existsSync } from 'fs';
 import { fileURLToPath } from 'url';
+import { installNetworkGuard } from '@csi/server/src/middleware/network-guard.js';
+import { buildApp } from '@csi/server/src/app.js';
+import { getDatabase, closeDatabase } from '@csi/server/src/db/connection.js';
+import { runFullIndex } from '@csi/server/src/services/indexer.js';
+import { printBanner } from './banner.js';
+
+// Install network guard before anything else can make connections
+installNetworkGuard();
 
 const program = new Command()
-  .name('claude-code-dashboard')
+  .name('claude-code-insights')
   .description('Local-first analytics dashboard for Claude Code usage')
   .version('0.1.0')
   .option('--dir <path>', 'Directory to scan for Claude sessions', resolve(homedir(), '.claude'))
@@ -32,17 +40,7 @@ const program = new Command()
     }
 
     try {
-      // 3. Install network guard before any other imports
-      const { installNetworkGuard } = await import('@csi/server/src/middleware/network-guard.js');
-      installNetworkGuard();
-
-      // 4. Dynamic import of server (allows workspace resolution)
-      const { buildApp } = await import('@csi/server/src/app.js');
-      const { getDatabase, closeDatabase } = await import('@csi/server/src/db/connection.js');
-      const { runFullIndex } = await import('@csi/server/src/services/indexer.js');
-      const { printBanner } = await import('./banner.js');
-
-      // 4. Initialize database and run indexing
+      // 3. Initialize database and run indexing
       const db = getDatabase();
 
       console.log('Indexing sessions...');
@@ -53,16 +51,15 @@ const program = new Command()
       });
       console.log(''); // newline after progress
 
-      // 5. Resolve web dist directory for static serving
-      const __filename = fileURLToPath(import.meta.url);
-      const __dirname = dirname(__filename);
-      // In workspace: packages/cli/dist/index.js → ../../apps/web/dist
-      // When published: the web dist is bundled at ../web-dist
-      const webDistDev = resolve(__dirname, '../../apps/web/dist');
-      const webDistProd = resolve(__dirname, '../web-dist');
-      const staticDir = existsSync(webDistDev) ? webDistDev : existsSync(webDistProd) ? webDistProd : undefined;
+      // 4. Resolve web dist directory for static serving
+      const selfDir = dirname(fileURLToPath(import.meta.url));
+      // When published via npm: dist/web/ (copied by build script)
+      // In workspace dev: ../../apps/web/dist
+      const webDistPublished = resolve(selfDir, 'web');
+      const webDistDev = resolve(selfDir, '../../apps/web/dist');
+      const staticDir = existsSync(webDistPublished) ? webDistPublished : existsSync(webDistDev) ? webDistDev : undefined;
 
-      // 6. Start server
+      // 5. Start server
       const app = buildApp({ db, logger: false, staticDir, privacyMode: options.privacyMode !== false });
 
       // Graceful shutdown
@@ -77,7 +74,7 @@ const program = new Command()
 
       await app.listen({ port, host: '127.0.0.1' });
 
-      // 7. Print banner
+      // 6. Print banner
       printBanner({
         port,
         privacyMode: options.privacyMode !== false,
@@ -85,7 +82,7 @@ const program = new Command()
         sessionsIndexed: progress.processed - progress.skipped,
       });
 
-      // 8. Open browser
+      // 7. Open browser
       if (options.open !== false) {
         const openModule = await import('open');
         await openModule.default(`http://localhost:${port}`);

@@ -6,9 +6,12 @@
 
     <div class="table-pagination__per-page">
       <span class="table-pagination__per-page-label">Rows per page</span>
-      <select class="table-pagination__select" :value="pageSize" @change="onPageSizeChange">
-        <option v-for="size in sizes" :key="size" :value="size">{{ size }}</option>
-      </select>
+      <CsiSelect
+        :model-value="String(pageSize)"
+        :options="sizeOptions"
+        size="sm"
+        @update:model-value="onSizeSelect"
+      />
     </div>
 
     <div class="table-pagination__nav">
@@ -47,6 +50,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import CsiSelect from './CsiSelect.vue';
 
 const props = defineProps<{
   total: number;
@@ -61,6 +65,9 @@ const emit = defineEmits<{
 }>();
 
 const sizes = computed(() => props.pageSizes ?? [25, 50, 100]);
+const sizeOptions = computed(() =>
+  sizes.value.map((s) => ({ value: String(s), label: String(s) })),
+);
 const totalPages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)));
 const startItem = computed(() => (props.page - 1) * props.pageSize + 1);
 const endItem = computed(() => Math.min(props.page * props.pageSize, props.total));
@@ -73,9 +80,8 @@ const visiblePages = computed(() => {
   return pages;
 });
 
-function onPageSizeChange(e: Event) {
-  const size = Number((e.target as HTMLSelectElement).value);
-  emit('update:pageSize', size);
+function onSizeSelect(value: string) {
+  emit('update:pageSize', Number(value));
   emit('update:page', 1);
 }
 </script>
@@ -107,20 +113,6 @@ function onPageSizeChange(e: Event) {
     text-transform: uppercase;
     font-weight: $font-weight-semibold;
     letter-spacing: 0.04em;
-  }
-
-  &__select {
-    padding: $space-1 $space-2;
-    background: var(--color-bg-tertiary);
-    border: 1px solid var(--color-border-primary);
-    border-radius: $radius-sm;
-    color: var(--color-text-primary);
-    font-size: $font-xs;
-
-    &:focus {
-      border-color: var(--color-border-focus);
-      outline: none;
-    }
   }
 
   &__nav {

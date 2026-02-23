@@ -3,10 +3,7 @@
     <div class="insights-page__header">
       <h1 class="insights-page__heading">Insights & Diagnostics</h1>
       <button class="insights-page__export-btn" @click="exportReport">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <path d="M7 2v8M4 7l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M2 11v1h10v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
+        <Download :size="14" />
         Export Report
       </button>
     </div>
@@ -48,9 +45,7 @@
         {{ sev === 'all' ? 'All Severities' : sev.charAt(0).toUpperCase() + sev.slice(1) }}
       </button>
       <div class="insights-page__search">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
-        </svg>
+        <Search :size="14" />
         <input
           v-model="searchQuery"
           type="text"
@@ -90,6 +85,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { storeToRefs } from 'pinia';
+import { Download, Search } from 'lucide-vue-next';
 import { useInsightsStore } from '../stores/insights';
 import InsightGroupCard from '../components/InsightGroupCard.vue';
 

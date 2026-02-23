@@ -3,24 +3,15 @@
     <h2 class="agent-setup__title">Start Agent Session</h2>
 
     <div class="agent-setup__form">
-      <label class="agent-setup__label">
+      <div class="agent-setup__label">
         <span class="agent-setup__label-text">Project Path</span>
-        <input
-          v-model="projectPath"
-          class="agent-setup__input"
-          placeholder="~/my-project"
-          type="text"
-        />
-      </label>
+        <PathPicker v-model="projectPath" placeholder="~/my-project" />
+      </div>
 
-      <label class="agent-setup__label">
+      <div class="agent-setup__label">
         <span class="agent-setup__label-text">Model</span>
-        <select v-model="model" class="agent-setup__input">
-          <option v-for="m in availableModels" :key="m.value" :value="m.value">
-            {{ m.displayName }}
-          </option>
-        </select>
-      </label>
+        <CsiSelect v-model="model" :options="modelOptions" />
+      </div>
 
       <div class="agent-setup__label">
         <span class="agent-setup__label-text">Permission Mode</span>
@@ -31,10 +22,7 @@
             :class="{ 'agent-setup__mode-card--active': permissionMode === 'default' }"
             @click="permissionMode = 'default'"
           >
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <rect x="3" y="8" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/>
-              <path d="M6 8V5a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
+            <ShieldCheck :size="20" />
             <span>Restricted</span>
           </button>
           <button
@@ -43,10 +31,7 @@
             :class="{ 'agent-setup__mode-card--active': permissionMode === 'acceptEdits' }"
             @click="permissionMode = 'acceptEdits'"
           >
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <path d="M15 7l-8.5 8.5L3 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="14" cy="6" r="4" stroke="currentColor" stroke-width="1.5"/>
-            </svg>
+            <HandMetal :size="20" />
             <span>Manual</span>
           </button>
           <button
@@ -55,10 +40,7 @@
             :class="{ 'agent-setup__mode-card--active': permissionMode === 'plan' }"
             @click="permissionMode = 'plan'"
           >
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <path d="M10 2v4M10 14v4M2 10h4M14 10h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              <circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.5"/>
-            </svg>
+            <Zap :size="20" />
             <span>Auto</span>
           </button>
         </div>
@@ -104,6 +86,9 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { ShieldCheck, HandMetal, Zap } from 'lucide-vue-next';
+import CsiSelect from '../CsiSelect.vue';
+import PathPicker from '../PathPicker.vue';
 
 const props = defineProps<{
   availableModels: Array<{ value: string; displayName: string }>;
@@ -120,6 +105,10 @@ const permissionMode = ref<'default' | 'acceptEdits' | 'plan'>('default');
 const prompt = ref('');
 const showResume = ref(false);
 const resumeId = ref('');
+
+const modelOptions = computed(() =>
+  props.availableModels.map((m) => ({ value: m.value, label: m.displayName })),
+);
 
 const canStart = computed(() => projectPath.value.trim() && prompt.value.trim());
 

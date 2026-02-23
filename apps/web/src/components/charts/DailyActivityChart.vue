@@ -25,7 +25,7 @@ const chartOptions = computed(() => ({
     bottom: 0,
     textStyle: { color: 'var(--color-text-secondary)', fontSize: 11 },
   },
-  grid: { left: 50, right: 50, top: 20, bottom: 40, containLabel: true },
+  grid: { left: 50, right: 50, top: 35, bottom: 40, containLabel: true },
   xAxis: {
     type: 'category' as const,
     data: props.data.map((d) => d.date),
@@ -35,13 +35,13 @@ const chartOptions = computed(() => ({
     {
       type: 'value' as const,
       name: 'Messages',
-      nameTextStyle: { color: 'var(--color-text-tertiary)', fontSize: 10 },
+      nameTextStyle: { color: '#60a5fa', fontSize: 12 },
       splitLine: { lineStyle: { color: 'rgba(255,255,255,0.04)' } },
     },
     {
       type: 'value' as const,
       name: 'Sessions',
-      nameTextStyle: { color: 'var(--color-text-tertiary)', fontSize: 10 },
+      nameTextStyle: { color: '#4ade80', fontSize: 12 },
       splitLine: { show: false },
     },
   ],

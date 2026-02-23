@@ -4,7 +4,7 @@
     <div class="kpi-card__body">
       <div class="kpi-card__top-row">
         <div v-if="icon" class="kpi-card__icon" :style="iconStyle">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" v-html="icon"></svg>
+          <component :is="icon" :size="16" />
         </div>
         <span
           v-if="change !== undefined && change !== null"
@@ -22,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, type Component } from 'vue';
 
 const props = defineProps<{
   label: string;
@@ -30,7 +30,7 @@ const props = defineProps<{
   format?: 'number' | 'currency' | 'tokens' | 'duration';
   subtext?: string;
   accent?: string;
-  icon?: string;
+  icon?: Component;
   change?: number;
 }>();
 

@@ -16,16 +16,13 @@
     </div>
 
     <div class="agent-status__right">
-      <select
+      <CsiSelect
         v-if="sessionState !== 'disconnected'"
-        class="agent-status__select"
-        :value="permissionMode"
-        @change="$emit('set-permission-mode', ($event.target as HTMLSelectElement).value as 'default' | 'acceptEdits' | 'plan')"
-      >
-        <option value="default">Default</option>
-        <option value="acceptEdits">Accept Edits</option>
-        <option value="plan">Plan Mode</option>
-      </select>
+        :model-value="permissionMode"
+        :options="permissionOptions"
+        size="sm"
+        @update:model-value="$emit('set-permission-mode', $event as 'default' | 'acceptEdits' | 'plan')"
+      />
 
       <button
         v-if="sessionState === 'executing'"
@@ -49,6 +46,13 @@
 <script setup lang="ts">
 import type { AgentSessionState } from '@csi/shared-types';
 import { computed } from 'vue';
+import CsiSelect from '../CsiSelect.vue';
+
+const permissionOptions = [
+  { value: 'default', label: 'Default' },
+  { value: 'acceptEdits', label: 'Accept Edits' },
+  { value: 'plan', label: 'Plan Mode' },
+];
 
 const props = defineProps<{
   sessionState: AgentSessionState;
@@ -164,16 +168,6 @@ function formatTokens(n: number): string {
     display: flex;
     align-items: center;
     gap: $space-2;
-  }
-
-  &__select {
-    padding: $space-1 $space-2;
-    background: var(--color-bg-tertiary);
-    border: 1px solid var(--color-border-primary);
-    border-radius: $radius-sm;
-    color: var(--color-text-primary);
-    font-size: $font-xs;
-    cursor: pointer;
   }
 
   &__btn {

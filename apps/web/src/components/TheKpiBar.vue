@@ -4,28 +4,28 @@
       label="Sessions"
       :value="stats?.totalSessions ?? 0"
       accent="var(--color-accent-blue)"
-      icon='<rect x="2" y="2" width="12" height="10" rx="1" stroke="currentColor" stroke-width="1.5"/><path d="M5 7h6M5 9.5h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>'
+      :icon="FileText"
     />
     <KpiCard
       label="Total Cost"
       :value="stats?.totalCostUsd ?? 0"
       format="currency"
       accent="var(--color-accent-purple)"
-      icon='<path d="M8 2v12M5 4.5h5a2 2 0 010 3.5H5.5a2 2 0 000 3.5h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+      :icon="DollarSign"
     />
     <KpiCard
       label="Total Tokens"
       :value="(stats?.totalInputTokens ?? 0) + (stats?.totalOutputTokens ?? 0)"
       format="tokens"
       accent="var(--color-accent-cyan)"
-      icon='<path d="M2 8h4l2-5 3 10 2-5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+      :icon="Activity"
     />
     <KpiCard
       label="Avg Cost / Session"
       :value="stats?.avgCostPerSession ?? 0"
       format="currency"
       accent="var(--color-accent-orange)"
-      icon='<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v4l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+      :icon="Timer"
     />
     <div class="kpi-bar__live" :class="{ 'kpi-bar__live--active': hasLive }">
       <div class="kpi-bar__live-accent" :class="{ 'kpi-bar__live-accent--active': hasLive }"></div>
@@ -44,6 +44,7 @@ import { computed, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useOverviewStore } from '../stores/overview';
 import { useLiveStore } from '../stores/live';
+import { FileText, DollarSign, Activity, Timer } from 'lucide-vue-next';
 import KpiCard from './KpiCard.vue';
 
 const overviewStore = useOverviewStore();

@@ -1,28 +1,28 @@
 <template>
   <div class="column-toggle" ref="wrapper">
     <button class="column-toggle__trigger" @click="open = !open">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg>
+      <Columns3 :size="16" />
       Columns
     </button>
     <div v-if="open" class="column-toggle__dropdown">
-      <label
+      <button
         v-for="col in columns"
         :key="col.id"
         class="column-toggle__item"
+        @click="toggle(col.id)"
       >
-        <input
-          type="checkbox"
-          :checked="col.visible"
-          @change="toggle(col.id)"
-        />
+        <span class="column-toggle__check" :class="{ 'column-toggle__check--on': col.visible }">
+          <Check v-if="col.visible" :size="12" />
+        </span>
         <span>{{ col.label }}</span>
-      </label>
+      </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
+import { Columns3, Check } from 'lucide-vue-next';
 
 interface Column {
   id: string;
@@ -93,19 +93,39 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside));
     display: flex;
     align-items: center;
     gap: $space-2;
+    width: 100%;
     padding: $space-1 $space-2;
+    border: none;
     border-radius: $radius-sm;
+    background: transparent;
     cursor: pointer;
     font-size: $font-sm;
     color: var(--color-text-secondary);
-    @include transition(background);
+    text-align: left;
+    @include transition(background, color);
 
     &:hover {
       background: var(--color-bg-hover);
+      color: var(--color-text-primary);
     }
+  }
 
-    input[type='checkbox'] {
-      accent-color: var(--color-accent-blue);
+  &__check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    border: 1.5px solid var(--color-border-secondary);
+    background: transparent;
+    flex-shrink: 0;
+    @include transition(background, border-color);
+
+    &--on {
+      background: var(--color-accent-blue);
+      border-color: var(--color-accent-blue);
+      color: #fff;
     }
   }
 }

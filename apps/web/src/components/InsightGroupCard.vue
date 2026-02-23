@@ -35,9 +35,7 @@
         <!-- Left panel: recommendation detail -->
         <div class="insight-group__detail-panel">
           <div class="insight-group__detail-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" />
-            </svg>
+            <Info :size="16" />
           </div>
           <p class="insight-group__detail-desc">{{ group.insights[0]?.description || 'No description available.' }}</p>
           <div class="insight-group__detail-stats">
@@ -97,6 +95,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { Info } from 'lucide-vue-next';
 
 interface Insight {
   id: string;

@@ -3,9 +3,7 @@
     <div class="tool-table__header">
       <h3 class="tool-table__title">Tool Details</h3>
       <div class="tool-table__search">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
-        </svg>
+        <Search :size="14" />
         <input
           v-model="searchQuery"
           type="text"
@@ -60,6 +58,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { Search } from 'lucide-vue-next';
 
 interface ToolStat {
   name: string;

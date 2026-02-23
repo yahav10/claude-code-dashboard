@@ -31,21 +31,21 @@
 ### Using npx (no install)
 
 ```bash
-npx claude-code-dashboard
+npx claude-code-insights
 ```
 
 ### Global install
 
 ```bash
-npm install -g claude-code-dashboard
-claude-code-dashboard
+npm install -g claude-code-insights
+claude-code-insights
 ```
 
 ### From source
 
 ```bash
-git clone https://github.com/yahav10/claude-code-dashboard.git
-cd claude-code-dashboard
+git clone https://github.com/yahav10/claude-code-insights.git
+cd claude-code-insights
 pnpm install
 bash scripts/build.sh
 node packages/cli/dist/index.js
@@ -147,7 +147,7 @@ Shared packages:
 ## Project Structure
 
 ```
-claude-code-dashboard/
+claude-code-insights/
 ├── apps/
 │   ├── server/           # Fastify API server
 │   │   ├── src/
@@ -185,8 +185,8 @@ claude-code-dashboard/
 ### Setup
 
 ```bash
-git clone https://github.com/yahav10/claude-code-dashboard.git
-cd claude-code-dashboard
+git clone https://github.com/yahav10/claude-code-insights.git
+cd claude-code-insights
 pnpm install
 ```
 
@@ -212,7 +212,7 @@ The interactive Agent page lets you run Claude Code sessions directly from the d
 
 ```bash
 export ANTHROPIC_API_KEY=sk-ant-...
-npx claude-code-dashboard
+npx claude-code-insights
 ```
 
 **Security notes:**
@@ -233,13 +233,13 @@ npx claude-code-dashboard
 ## FAQ
 
 **Where is my data stored?**
-Session data is indexed into a local SQLite database at `~/.cache/claude-code-dashboard/index.db`. No data is transmitted anywhere.
+Session data is indexed into a local SQLite database at `~/.cache/claude-code-insights/index.db`. No data is transmitted anywhere.
 
 **Does this modify my Claude Code sessions?**
 No. CSI is strictly read-only — it never writes to `~/.claude/`.
 
 **How do I reset the index?**
-Delete the database file: `rm ~/.cache/claude-code-dashboard/index.db`. It will be rebuilt on next start.
+Delete the database file: `rm ~/.cache/claude-code-insights/index.db`. It will be rebuilt on next start.
 
 **Does the Agent feature cost money?**
 Yes — the Agent feature calls the Anthropic API using your API key. Costs depend on the model you select and tokens consumed. This is the same as using Claude Code directly.
@@ -253,10 +253,19 @@ The server binds to `127.0.0.1` only and the network guard blocks all non-localh
 Make sure you have used Claude Code at least once. Sessions are stored in `~/.claude/projects/`. Use `--dir` to point to a custom location.
 
 **Port already in use**
-Use `--port <number>` to specify a different port: `npx claude-code-dashboard --port 4000`
+Use `--port <number>` to specify a different port: `npx claude-code-insights --port 4000`
 
 **Agent not working**
 Ensure `ANTHROPIC_API_KEY` is set in your environment. The Agent feature is optional and requires a valid Anthropic API key.
+
+**pnpm install fails with "Could not locate the bindings file"**
+This package uses `better-sqlite3`, a native C++ addon. pnpm blocks native builds by default. Add this to your project's `package.json`:
+```json
+"pnpm": {
+  "onlyBuiltDependencies": ["better-sqlite3"]
+}
+```
+Then re-run `pnpm install`. Alternatively, use `npx claude-code-insights` which uses npm and handles native builds automatically.
 
 ## Contributing
 
