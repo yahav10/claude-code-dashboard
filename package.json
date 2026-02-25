@@ -17,12 +17,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yahav10/claude-code-insights.git"
+    "url": "https://github.com/yahav10/claude-code-dashboard.git"
   },
   "bugs": {
-    "url": "https://github.com/yahav10/claude-code-insights/issues"
+    "url": "https://github.com/yahav10/claude-code-dashboard/issues"
   },
-  "homepage": "https://github.com/yahav10/claude-code-insights#readme",
+  "homepage": "https://github.com/yahav10/claude-code-dashboard#readme",
   "devDependencies": {
     "@types/node": "^25.2.3",
     "eslint": "^10.0.0",
